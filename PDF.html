@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カサイくんのワクワクPDFページ番号＆編集スタジオ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: M PLUS Rounded 1c (遊び心のある丸ゴシック) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- PDF-Lib (PDF生成・編集・ページ番号描画用) -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- PDF.js (サムネイルプレビュー描画用) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"M PLUS Rounded 1c"', 'sans-serif'],
+                    },
+                    colors: {
+                        kasaiYellow: '#FFD228',
+                        kasaiYellowDark: '#F5B800',
+                        kasaiBlue: '#1D6FA3',
+                        kasaiBlueDark: '#134E75',
+                        kasaiRed: '#E63946',
+                        kasaiPink: '#C84B78',
+                        kasaiCream: '#FFFDF5',
+                    },
+                    boxShadow: {
+                        'pop': '0 6px 0 rgba(29, 111, 163, 0.25)',
+                        'pop-yellow': '0 6px 0 #D99B00',
+                        'pop-red': '0 4px 0 #B82530',
+                        'card': '0 8px 20px rgba(0, 0, 0, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFFDF5;
+            background-image: radial-gradient(#FFD228 1.5px, transparent 1.5px), radial-gradient(#1D6FA3 1px, #FFFDF5 1px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            background-attachment: fixed;
+        }
+        .bg-overlay {
+            background-color: rgba(255, 253, 245, 0.92);
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FFF7D6;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFD228;
+            border-radius: 10px;
+            border: 2px solid #FFF7D6;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #F5B800;
+        }
+        /* キャラクターのふわふわアニメーション */
+        @keyframes bounce-gentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        @keyframes jump-joy {
+            0%, 100% { transform: translateY(0) scale(1); }
+            40% { transform: translateY(-16px) scale(1.05); }
+            70% { transform: translateY(2px) scale(0.96); }
+        }
+        .anim-bounce { animation: bounce-gentle 2.5s infinite ease-in-out; }
+        .anim-wiggle { animation: wiggle 0.4s infinite ease-in-out; }
+        .anim-jump { animation: jump-joy 0.7s ease-out; }
+
+        /* ドラッグ中のカードスタイル */
+        .page-card.dragging {
+            opacity: 0.45;
+            transform: scale(0.95);
+            border-color: #E63946;
+        }
+        .page-card.drag-over {
+            border-color: #1D6FA3;
+            background-color: #EBF7FF;
+            transform: scale(1.03);
+        }
+        /* 吹き出しのしっぽ */
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-width: 10px 12px 10px 0;
+            border-style: solid;
+            border-color: transparent #1D6FA3 transparent transparent;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-width: 8px 10px 8px 0;
+            border-style: solid;
+            border-color: transparent #ffffff transparent transparent;
+        }
+        @media (max-width: 640px) {
+            .speech-bubble::before {
+                left: 50%;
+                top: -12px;
+                transform: translateX(-50%);
+                border-width: 0 10px 12px 10px;
+                border-color: transparent transparent #1D6FA3 transparent;
+            }
+            .speech-bubble::after {
+                left: 50%;
+                top: -8px;
+                transform: translateX(-50%);
+                border-width: 0 8px 10px 8px;
+                border-color: transparent transparent #ffffff transparent;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+<div class="bg-overlay min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-kasaiYellow border-b-4 border-kasaiBlue shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-white p-1.5 rounded-2xl border-2 border-kasaiBlue shadow-sm flex items-center justify-center">
+                    <span class="font-extrabold text-xs sm:text-sm tracking-tight text-slate-900 px-1.5 py-0.5 bg-kasaiYellow rounded-lg">
+                        I <span class="text-kasaiRed">♥</span> KASAI
+                    </span>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                        <span>カサイくんのPDFページ番号スタジオ</span>
+                        <span class="hidden md:inline-block text-xs bg-kasaiBlue text-white px-2.5 py-0.5 rounded-full font-bold">ブラウザ完結・安全</span>
+                    </h1>
+                    <p class="text-xs text-slate-800 font-medium hidden sm:block">ページの入れ替え・挿入・削除＆ノンブル（ページ番号）付けが楽しくできる！</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btnResetAll" class="hidden bg-white hover:bg-red-50 text-kasaiRed border-2 border-kasaiRed font-bold text-xs sm:text-sm px-3 py-2 rounded-xl transition active:translate-y-0.5 flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>最初からやり直す</span>
+                </button>
+                <button id="btnDownload" disabled class="bg-slate-300 text-slate-500 cursor-not-allowed font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-2 border-2 border-transparent">
+                    <i class="fa-solid fa-file-arrow-down text-base"></i>
+                    <span>完成PDFをダウンロード</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- カサイくんナビゲーションバー（キャラクター＆吹き出し） -->
+    <section class="max-w-7xl w-full mx-auto px-4 pt-4 pb-2">
+        <div class="bg-white/95 backdrop-blur rounded-3xl border-3 border-kasaiBlue p-3 sm:p-4 shadow-card flex flex-col sm:flex-row items-center gap-4 border-2 border-kasaiBlue">
+            <!-- キャラクター表示コンテナ -->
+            <div id="mascotContainer" class="relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 bg-gradient-to-b from-amber-50 to-amber-100/70 rounded-2xl border-2 border-kasaiYellow flex items-center justify-center overflow-hidden shadow-inner cursor-pointer select-none" title="クリックするとカサイくんが反応するよ！">
+                <div id="mascotSvgWrapper" class="w-full h-full flex items-center justify-center anim-bounce">
+                    <!-- JSでポーズ別SVGを描画 -->
+                </div>
+                <span id="mascotMoodBadge" class="absolute bottom-1 right-1 bg-kasaiBlue text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full shadow">読書中</span>
+            </div>
+
+            <!-- 吹き出しメッセージ -->
+            <div class="flex-1 w-full">
+                <div class="speech-bubble relative bg-white border-2 border-kasaiBlue rounded-2xl p-3 sm:p-4 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="text-xs font-extrabold text-kasaiBlue flex items-center gap-1.5">
+                            <i class="fa-solid fa-comment-dots"></i> カサイくんのガイド
+                        </span>
+                        <span id="pageCountBadge" class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full border border-amber-300">
+                            現在 0 ページ
+                        </span>
+                    </div>
+                    <p id="mascotMessage" class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">
+                        やあ！まずは下のエリアにPDFファイルをドロップするか、ボタンから選んでね！複数ファイルの結合もOKだよ！
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- メインコンテンツエリア -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-4 flex-1 flex flex-col lg:flex-row gap-6">
+
+        <!-- 左側：ページ番号＆編集コントロールパネル -->
+        <aside class="w-full lg:w-80 xl:w-96 flex-shrink-0 flex flex-col gap-4">
+            <!-- ファイル追加・挿入ボックス -->
+            <div class="bg-white rounded-3xl border-2 border-kasaiBlue p-4 shadow-card">
+                <h2 class="text-base font-extrabold text-kasaiBlue flex items-center gap-2 mb-3">
+                    <span class="w-7 h-7 rounded-xl bg-kasaiYellow text-slate-900 flex items-center justify-center text-sm border border-kasaiBlue">
+                        <i class="fa-solid fa-folder-plus"></i>
+                    </span>
+                    PDFの追加・白紙の挿入
+                </h2>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <label class="cursor-pointer bg-kasaiYellow hover:bg-kasaiYellowDark text-slate-900 font-extrabold text-xs sm:text-sm py-3 px-3 rounded-2xl border-2 border-slate-900 shadow-pop-yellow active:translate-y-1 transition flex flex-col items-center justify-center text-center gap-1">
+                        <i class="fa-solid fa-file-pdf text-lg text-kasaiRed"></i>
+                        <span>PDFを追加・結合</span>
+                        <input type="file" id="fileInput" accept="application/pdf" multiple class="hidden">
+                    </label>
+                    <button id="btnAddBlankPage" class="bg-sky-50 hover:bg-sky-100 text-kasaiBlue font-extrabold text-xs sm:text-sm py-3 px-3 rounded-2xl border-2 border-kasaiBlue shadow-pop active:translate-y-1 transition flex flex-col items-center justify-center text-center gap-1">
+                        <i class="fa-regular fa-file text-lg"></i>
+                        <span>白紙ページを挿入</span>
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2.5 leading-snug">
+                    ※追加したPDFは末尾に並びます。各ページの「＋挿入」ボタンから好きな位置に直接差し込むこともできます！
+                </p>
+            </div>
+
+            <!-- ページ番号（ノンブル）設定パネル -->
+            <div class="bg-white rounded-3xl border-2 border-kasaiBlue p-4 shadow-card flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-extrabold text-kasaiBlue flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-xl bg-kasaiYellow text-slate-900 flex items-center justify-center text-sm border border-kasaiBlue">
+                            <i class="fa-solid fa-hashtag"></i>
+                        </span>
+                        ページ番号の設定
+                    </h2>
+                    <!-- 付番ON/OFFスイッチ -->
+                    <label class="inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="enableNumbering" checked class="sr-only peer">
+                        <div class="relative w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-kasaiBlue"></div>
+                        <span class="ms-2 text-xs font-extrabold text-slate-700" id="numberingStatusText">付番ON</span>
+                    </label>
+                </div>
+
+                <div id="numberingControls" class="space-y-4 transition-opacity duration-200">
+                    <!-- 配置位置（6ポジション視覚選択） -->
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">1. 印字する位置</label>
+                        <div class="bg-slate-100 p-2.5 rounded-2xl border-2 border-slate-200">
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" data-pos="top-left" class="pos-btn py-2 px-1 rounded-xl text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 hover:border-kasaiBlue transition">左上</button>
+                                <button type="button" data-pos="top-center" class="pos-btn py-2 px-1 rounded-xl text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 hover:border-kasaiBlue transition">上中央</button>
+                                <button type="button" data-pos="top-right" class="pos-btn py-2 px-1 rounded-xl text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 hover:border-kasaiBlue transition">右上</button>
+                                <button type="button" data-pos="bottom-left" class="pos-btn py-2 px-1 rounded-xl text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 hover:border-kasaiBlue transition">左下</button>
+                                <button type="button" data-pos="bottom-center" class="pos-btn active py-2 px-1 rounded-xl text-xs font-extrabold border-2 border-kasaiBlue bg-kasaiYellow text-slate-900 shadow-sm transition">下中央</button>
+                                <button type="button" data-pos="bottom-right" class="pos-btn py-2 px-1 rounded-xl text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 hover:border-kasaiBlue transition">右下</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 表示フォーマット -->
+                    <div>
+                        <label for="numberFormat" class="block text-xs font-extrabold text-slate-700 mb-1.5">2. 番号のスタイル</label>
+                        <select id="numberFormat" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none">
+                            <option value="simple">1, 2, 3 ...（シンプル）</option>
+                            <option value="slash">1 / 10, 2 / 10 ...（総ページ数付き）</option>
+                            <option value="dash">- 1 -, - 2 - ...（ハイフン飾り）</option>
+                            <option value="page">Page 1, Page 2 ...（英語表記）</option>
+                            <option value="p">p.1, p.2 ...（書籍風）</option>
+                        </select>
+                    </div>
+
+                    <!-- 開始番号 & スキップ設定 -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="startNumber" class="block text-xs font-extrabold text-slate-700 mb-1">3. 開始番号</label>
+                            <input type="number" id="startNumber" value="1" min="0" max="9999" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label for="skipPages" class="block text-xs font-extrabold text-slate-700 mb-1" title="表紙など、先頭から指定したページ数分は番号を印字しません">4. 先頭スキップ数</label>
+                            <input type="number" id="skipPages" value="0" min="0" max="999" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 -mt-2">
+                        ※表紙に番号を入れたくない時は「先頭スキップ数」を <strong>1</strong> にすると2ページ目から「1」が始まります！
+                    </p>
+
+                    <!-- 文字サイズ & 色 & 余白 -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label for="fontSize" class="block text-xs font-extrabold text-slate-700 mb-1">文字サイズ</label>
+                            <div class="relative">
+                                <input type="number" id="fontSize" value="12" min="6" max="72" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl pl-2.5 pr-6 py-2 text-sm font-bold text-slate-800 outline-none">
+                                <span class="absolute right-2 top-2.5 text-xs text-slate-400 font-bold">pt</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="marginSize" class="block text-xs font-extrabold text-slate-700 mb-1">端からの余白</label>
+                            <div class="relative">
+                                <input type="number" id="marginSize" value="24" min="5" max="150" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl pl-2.5 pr-6 py-2 text-sm font-bold text-slate-800 outline-none">
+                                <span class="absolute right-2 top-2.5 text-xs text-slate-400 font-bold">pt</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="fontColor" class="block text-xs font-extrabold text-slate-700 mb-1">文字の色</label>
+                            <div class="flex items-center gap-1.5 bg-slate-50 border-2 border-slate-300 rounded-xl px-2 py-1.5 h-[40px]">
+                                <input type="color" id="fontColor" value="#1E293B" class="w-full h-6 rounded cursor-pointer border-0 bg-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- プレビューサンプル表示 -->
+                    <div class="bg-amber-50 border-2 border-kasaiYellow rounded-2xl p-3 text-center">
+                        <span class="text-[11px] font-bold text-amber-800 block mb-1">印字イメージプレビュー</span>
+                        <span id="formatPreviewSample" class="inline-block bg-white px-4 py-1 rounded-lg border border-amber-300 font-bold text-sm text-slate-800 shadow-sm">
+                            1
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 右側：ページ一覧ワークスペース -->
+        <section class="flex-1 flex flex-col min-w-0">
+            <!-- 初期ドロップゾーン（ページが0枚のとき表示） -->
+            <div id="emptyDropZone" class="flex-1 bg-white/90 border-4 border-dashed border-kasaiBlue hover:border-kasaiRed hover:bg-amber-50/60 transition-all rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer min-h-[420px] shadow-card">
+                <div class="w-24 h-24 bg-kasaiYellow rounded-full flex items-center justify-center border-4 border-kasaiBlue shadow-pop mb-4">
+                    <i class="fa-solid fa-cloud-arrow-up text-4xl text-kasaiBlue"></i>
+                </div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">
+                    ここにPDFファイルをドラッグ＆ドロップ！
+                </h3>
+                <p class="text-sm text-slate-600 font-medium max-w-md mb-6">
+                    または下のボタンからファイルを選択してください。<br>
+                    処理はすべてあなたのパソコン・スマホ内で行われるので、大切な書類も外部に送信されず安心です！
+                </p>
+                <button type="button" id="btnSelectInitialFile" class="bg-kasaiBlue hover:bg-kasaiBlueDark text-white font-extrabold text-base px-6 py-3.5 rounded-2xl border-2 border-slate-900 shadow-pop active:translate-y-1 transition flex items-center gap-2.5">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>PDFファイルを選択する</span>
+                </button>
+            </div>
+
+            <!-- ページグリッド一覧（ページ読み込み後に表示） -->
+            <div id="workspaceContainer" class="hidden flex-1 flex flex-col">
+                <!-- ツールバー -->
+                <div class="bg-white rounded-2xl border-2 border-kasaiBlue px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700">
+                        <span class="bg-kasaiYellow text-slate-900 px-2.5 py-1 rounded-lg border border-slate-900">
+                            <i class="fa-solid fa-arrows-up-down-left-right mr-1"></i>ドラッグで順番入れ替え
+                        </span>
+                        <span class="hidden sm:inline text-slate-500">カードのボタンで挿入・複製・削除もできます</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btnReverseOrder" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl border border-slate-300 transition flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-down-up-across-line"></i>
+                            <span>逆順にする</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ページカードグリッド -->
+                <div id="pagesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5 pb-10">
+                    <!-- JSで動的にページカードを生成 -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 隠しファイルインプット（特定位置へのPDF挿入用） -->
+    <input type="file" id="insertPdfInput" accept="application/pdf" multiple class="hidden">
+
+    <!-- ページ拡大プレビューモーダル -->
+    <div id="previewModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-kasaiBlue max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-kasaiYellow px-5 py-3 border-b-2 border-kasaiBlue flex items-center justify-between">
+                <h3 id="modalTitle" class="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass-plus text-kasaiBlue"></i>
+                    <span>ページ拡大プレビュー</span>
+                </h3>
+                <button id="btnCloseModal" class="w-9 h-9 rounded-xl bg-white hover:bg-red-50 text-slate-800 hover:text-kasaiRed border-2 border-slate-900 flex items-center justify-center font-bold transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="flex-1 overflow-auto p-6 bg-slate-100 flex items-center justify-center">
+                <div class="relative bg-white shadow-xl border border-slate-300 inline-block">
+                    <canvas id="modalCanvas" class="max-w-full h-auto block"></canvas>
+                    <!-- モーダル上の番号プレビューオーバーレイ -->
+                    <div id="modalNumberOverlay" class="absolute pointer-events-none font-sans font-bold transition-all"></div>
+                </div>
+            </div>
+            <div class="bg-white px-5 py-3 border-t border-slate-200 flex justify-between items-center text-xs font-bold text-slate-600">
+                <span id="modalMetaInfo">サイズ情報</span>
+                <button id="btnCloseModalBottom" class="bg-kasaiBlue text-white px-5 py-2 rounded-xl font-extrabold hover:bg-kasaiBlueDark transition">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- カスタム確認ダイアログ（alert/confirmの代替） -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-kasaiBlue max-w-md w-full p-6 shadow-2xl text-center">
+            <div class="w-16 h-16 bg-amber-100 text-kasaiRed rounded-full flex items-center justify-center mx-auto mb-3 border-2 border-kasaiRed text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirmTitle" class="text-lg font-extrabold text-slate-900 mb-2">確認</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600 font-medium mb-6">本当に実行しますか？</p>
+            <div class="flex justify-center gap-3">
+                <button id="btnConfirmCancel" class="flex-1 py-2.5 px-4 rounded-xl border-2 border-slate-300 font-extrabold text-slate-700 hover:bg-slate-100 transition">キャンセル</button>
+                <button id="btnConfirmOk" class="flex-1 py-2.5 px-4 rounded-xl border-2 border-slate-900 bg-kasaiRed text-white font-extrabold hover:bg-red-700 shadow-pop-red transition">OK！実行する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ローディングオーバーレイ -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-kasaiBlue p-6 max-w-xs w-full text-center shadow-2xl">
+            <div class="w-20 h-20 mx-auto mb-3 anim-wiggle" id="loadingMascot"></div>
+            <p id="loadingText" class="font-extrabold text-slate-900 text-base">処理中だよ！ちょっと待ってね...</p>
+        </div>
+    </div>
+
+    <!-- フッター -->
+    <footer class="bg-white border-t-2 border-slate-200 py-3 px-4 text-center text-xs text-slate-500 font-medium mt-auto">
+        <p>I ♥ KASAI PDF Studio — すべてのPDF編集処理はブラウザ内で完結し、サーバーには一切アップロードされません。</p>
+    </footer>
+</div>
+
+<script>
+/**
+ * PDF.js ワーカー設定
+ */
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/**
+ * 添付画像のキャラクター「カサイくん」の各種ポーズSVGジェネレーター
+ * ポーズ一覧:
+ * - 'reading': 本を読んで待機中（左上）
+ * - 'coffee': コーヒーを飲んで一息（上段左2）
+ * - 'stretch': 伸びをしてリフレッシュ（上段右2）
+ * - 'walking': ルンルン歩き（右上）
+ * - 'crying': エラーや削除で涙（中段左）
+ * - 'angry': 怒り（中段左2）
+ * - 'surprised': びっくり！（中段右2）
+ * - 'thinking': うーんと考え中（中段右）
+ * - 'running': ダッシュで処理中！（左下）
+ * - 'jump': 大成功！バンザイジャンプ（下段左2）
+ * - 'wave': やあ！挨拶（下段右2）
+ * - 'bow': お辞儀・ありがとう（右下）
+ */
+function getKasaiMascotSVG(pose = 'reading') {
+    // 共通パーツ：特徴的な左に跳ねた黒髪、黒縁メガネ、黄色い「I ♥ KASAI」トレーナー、青いズボン、ピンクの靴
+    const commonDefs = `
+        <defs>
+            <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFE4C8"/>
+                <stop offset="100%" stop-color="#F5C69C"/>
+            </linearGradient>
+            <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFE047"/>
+                <stop offset="100%" stop-color="#F5B800"/>
+            </linearGradient>
+            <linearGradient id="pantsGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2582BD"/>
+                <stop offset="100%" stop-color="#165680"/>
+            </linearGradient>
+            <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#333338"/>
+                <stop offset="100%" stop-color="#18181B"/>
+            </linearGradient>
+        </defs>
+    `;
+
+    // 頭部（表情差分対応）
+    const renderHead = (expr = 'normal', tilt = 0) => {
+        let eyes = '';
+        let mouth = '';
+        let brows = '';
+        let extras = '';
+        let faceFill = 'url(#skinGrad)';
+
+        if (expr === 'angry') {
+            faceFill = '#FF7B6B';
+            brows = `<path d="M36 42 L46 46 M64 42 L54 46" stroke="#4A0E0E" stroke-width="2.5" stroke-linecap="round"/>`;
+            eyes = `<path d="M37 49 L45 51 L38 53 Z" fill="#FFF" stroke="#222" stroke-width="1.2"/><path d="M63 49 L55 51 L62 53 Z" fill="#FFF" stroke="#222" stroke-width="1.2"/>`;
+            mouth = `<rect x="42" y="59" width="16" height="6" rx="2" fill="#FFF" stroke="#222" stroke-width="1.5"/><line x1="42" y1="62" x2="58" y2="62" stroke="#222" stroke-width="1"/>`;
+            extras = `
+                <path d="M64 34 L67 37 M67 34 L64 37" stroke="#B91C1C" stroke-width="1.5"/>
+                <circle cx="22" cy="44" r="5" fill="#E2E8F0" opacity="0.9"/>
+                <circle cx="78" cy="30" r="6" fill="#E2E8F0" opacity="0.9"/>
+            `;
+        } else if (expr === 'happy' || expr === 'jump') {
+            brows = `<path d="M36 41 Q41 38 46 41 M54 41 Q59 38 64 41" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            eyes = `<path d="M37 50 Q41 45 45 50 M55 50 Q59 45 63 50" fill="none" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>`;
+            mouth = `<path d="M43 58 Q50 67 57 58 Z" fill="#E63946" stroke="#222" stroke-width="1.3"/>`;
+        } else if (expr === 'surprised') {
+            brows = `<path d="M36 39 Q41 36 46 39 M54 39 Q59 36 64 39" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            eyes = `<circle cx="41" cy="49" r="5" fill="#FFF" stroke="#222" stroke-width="1.5"/><circle cx="41" cy="49" r="1.5" fill="#222"/><circle cx="59" cy="49" r="5" fill="#FFF" stroke="#222" stroke-width="1.5"/><circle cx="59" cy="49" r="1.5" fill="#222"/>`;
+            mouth = `<ellipse cx="50" cy="61" rx="4.5" ry="5.5" fill="#E63946" stroke="#222" stroke-width="1.5"/>`;
+            extras = `<path d="M22 43 L26 46 L22 49 L26 52" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round"/>`;
+        } else if (expr === 'crying') {
+            brows = `<path d="M36 43 L45 40 M64 43 L55 40" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            eyes = `<path d="M37 49 Q41 47 45 49 M55 49 Q59 47 63 49" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            mouth = `<path d="M43 62 Q50 57 57 62" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            extras = `<path d="M38 52 L35 68 L41 68 Z" fill="#60A5FA" opacity="0.8"/><path d="M62 52 L59 68 L65 68 Z" fill="#60A5FA" opacity="0.8"/>`;
+        } else if (expr === 'thinking') {
+            brows = `<path d="M36 42 L45 42 M54 40 Q59 38 64 41" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            eyes = `<circle cx="42" cy="49" r="2.2" fill="#222"/><circle cx="60" cy="49" r="2.2" fill="#222"/>`;
+            mouth = `<path d="M46 60 Q50 58 54 60" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+        } else if (expr === 'coffee') {
+            brows = `<path d="M36 41 Q41 39 45 41 M55 41 Q59 39 64 41" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            eyes = `<path d="M37 49 Q41 52 45 49 M55 49 Q59 52 63 49" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            mouth = `<circle cx="49" cy="59" r="2.5" fill="none" stroke="#222" stroke-width="1.8"/>`;
+        } else if (expr === 'running') {
+            brows = `<path d="M36 40 L46 44 M64 40 L54 44" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>`;
+            eyes = `<circle cx="41" cy="49" r="2.5" fill="#222"/><circle cx="59" cy="49" r="2.5" fill="#222"/>`;
+            mouth = `<path d="M44 59 Q50 63 56 59" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+        } else {
+            // normal / reading / walking
+            brows = `<path d="M36 41 Q41 39 45 41 M55 41 Q59 39 64 41" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+            eyes = `<circle cx="41" cy="49" r="2.4" fill="#222"/><circle cx="59" cy="49" r="2.4" fill="#222"/>`;
+            mouth = `<path d="M44 59 Q50 63 56 59" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+        }
+
+        return `
+            <g transform="rotate(${tilt} 50 48)">
+                <!-- 耳 -->
+                <circle cx="29" cy="51" r="5" fill="url(#skinGrad)"/>
+                <circle cx="71" cy="51" r="5" fill="url(#skinGrad)"/>
+                <!-- 顔輪郭 -->
+                <rect x="30" y="30" width="40" height="38" rx="18" fill="${faceFill}"/>
+                <!-- 特徴的な左にツンと跳ねた黒髪 -->
+                <path d="M29 44 C26 30, 32 18, 50 18 C67 18, 74 28, 71 44 C69 36, 63 32, 50 32 C37 32, 31 36, 29 44 Z" fill="url(#hairGrad)"/>
+                <path d="M32 28 C24 26, 17 21, 14 16 C22 18, 30 19, 39 19 Z" fill="url(#hairGrad)"/>
+                ${brows}
+                ${eyes}
+                <!-- 黒縁メガネ -->
+                <rect x="33" y="44" width="15" height="10" rx="3" fill="none" stroke="#1E1E24" stroke-width="2"/>
+                <rect x="52" y="44" width="15" height="10" rx="3" fill="none" stroke="#1E1E24" stroke-width="2"/>
+                <line x1="48" y1="48" x2="52" y2="48" stroke="#1E1E24" stroke-width="2"/>
+                <line x1="30" y1="48" x2="33" y2="48" stroke="#1E1E24" stroke-width="1.8"/>
+                <line x1="67" y1="48" x2="70" y2="48" stroke="#1E1E24" stroke-width="1.8"/>
+                ${mouth}
+                ${extras}
+            </g>
+        `;
+    };
+
+    // トレーナー胸ロゴ「I ♥ KASAI」
+    const kasaiLogo = `
+        <text x="50" y="79" font-family="sans-serif" font-weight="900" font-size="6.5" fill="#1E1E24" text-anchor="middle">I <tspan fill="#E63946">♥</tspan></text>
+        <text x="50" y="86.5" font-family="sans-serif" font-weight="900" font-size="6.2" fill="#1E1E24" text-anchor="middle" letter-spacing="0.3">KASAI</text>
+    `;
+
+    let bodySvg = '';
+    switch (pose) {
+        case 'jump':
+            bodySvg = `
+                <g transform="translate(0, -5)">
+                    <!-- 万歳した腕 -->
+                    <path d="M33 70 Q24 58 28 49" fill="none" stroke="url(#shirtGrad)" stroke-width="8" stroke-linecap="round"/>
+                    <circle cx="28" cy="48" r="4" fill="url(#skinGrad)"/>
+                    <path d="M67 70 Q76 58 72 49" fill="none" stroke="url(#shirtGrad)" stroke-width="8" stroke-linecap="round"/>
+                    <circle cx="72" cy="48" r="4" fill="url(#skinGrad)"/>
+                    <!-- 胴体 -->
+                    <rect x="33" y="65" width="34" height="25" rx="11" fill="url(#shirtGrad)"/>
+                    ${kasaiLogo}
+                    <!-- ジャンプ脚 -->
+                    <path d="M36 87 Q32 95 27 93" fill="none" stroke="url(#pantsGrad)" stroke-width="10" stroke-linecap="round"/>
+                    <ellipse cx="25" cy="93" rx="6" ry="4" fill="#C84B78"/>
+                    <path d="M62 87 Q67 96 63 102" fill="none" stroke="url(#pantsGrad)" stroke-width="10" stroke-linecap="round"/>
+                    <ellipse cx="64" cy="103" rx="6" ry="4" fill="#C84B78"/>
+                    ${renderHead('jump')}
+                </g>
+            `;
+            break;
+
+        case 'running':
+            bodySvg = `
+                <g transform="rotate(-6 50 60)">
+                    <!-- 走る腕 -->
+                    <path d="M34 70 L23 76 L27 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="27" cy="82" r="3.8" fill="url(#skinGrad)"/>
+                    <path d="M66 70 L77 65 L75 58" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="75" cy="58" r="3.8" fill="url(#skinGrad)"/>
+                    <!-- 胴体 -->
+                    <rect x="33" y="65" width="34" height="25" rx="11" fill="url(#shirtGrad)"/>
+                    ${kasaiLogo}
+                    <!-- 走る脚 -->
+                    <path d="M38 88 L28 96 L22 94" fill="none" stroke="url(#pantsGrad)" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <ellipse cx="20" cy="94" rx="6" ry="4" fill="#C84B78"/>
+                    <path d="M60 88 L72 95 L79 91" fill="none" stroke="url(#pantsGrad)" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <ellipse cx="81" cy="91" rx="6" ry="4" fill="#C84B78"/>
+                    ${renderHead('running')}
+                </g>
+            `;
+            break;
+
+        case 'coffee':
+            bodySvg = `
+                <!-- 胴体 -->
+                <rect x="33" y="65" width="34" height="26" rx="11" fill="url(#shirtGrad)"/>
+                ${kasaiLogo}
+                <!-- 脚 -->
+                <rect x="36" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <!-- 腕とコーヒーカップ -->
+                <path d="M66 71 L69 83" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <circle cx="69" cy="84" r="3.8" fill="url(#skinGrad)"/>
+                <path d="M34 71 L28 66 L36 63" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="35" y="59" width="9" height="8" rx="2" fill="#FFF" stroke="#CBD5E1" stroke-width="1"/>
+                <path d="M31 55 Q29 51 32 48" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/>
+                ${renderHead('coffee')}
+            `;
+            break;
+
+        case 'surprised':
+            bodySvg = `
+                <rect x="33" y="65" width="34" height="26" rx="11" fill="url(#shirtGrad)"/>
+                ${kasaiLogo}
+                <rect x="36" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <path d="M33 71 L26 81 M67 71 L74 81" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <circle cx="26" cy="82" r="3.8" fill="url(#skinGrad)"/>
+                <circle cx="74" cy="82" r="3.8" fill="url(#skinGrad)"/>
+                ${renderHead('surprised')}
+            `;
+            break;
+
+        case 'crying':
+            bodySvg = `
+                <rect x="33" y="65" width="34" height="26" rx="11" fill="url(#shirtGrad)"/>
+                ${kasaiLogo}
+                <rect x="36" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <path d="M33 71 L30 84 M67 71 L70 84" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <circle cx="30" cy="85" r="3.8" fill="url(#skinGrad)"/>
+                <circle cx="70" cy="85" r="3.8" fill="url(#skinGrad)"/>
+                ${renderHead('crying')}
+            `;
+            break;
+
+        case 'thinking':
+            bodySvg = `
+                <rect x="33" y="65" width="34" height="26" rx="11" fill="url(#shirtGrad)"/>
+                ${kasaiLogo}
+                <rect x="36" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <!-- 腕組み＆顎に手 -->
+                <path d="M34 73 L63 75" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <path d="M66 72 L55 66" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round"/>
+                <circle cx="53" cy="65" r="3.8" fill="url(#skinGrad)"/>
+                ${renderHead('thinking')}
+            `;
+            break;
+
+        case 'wave':
+            bodySvg = `
+                <rect x="33" y="65" width="34" height="26" rx="11" fill="url(#shirtGrad)"/>
+                ${kasaiLogo}
+                <rect x="36" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
+                <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
+                <!-- 手を振る -->
+                <path d="M33 70 Q22 60 25 48" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <circle cx="25" cy="47" r="4" fill="url(#skinGrad)"/>
+                <path d="M67 71 L74 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <circle cx="74" cy="83" r="3.8" fill="url(#skinGrad)"/>
+                ${renderHead('happy')}
+            `;
+            break;
+
+        case 'reading':
+        default:
+            // 座って本を読むポーズ（初期状態）
+            bodySvg = `
+                <!-- 座ったお尻と脚 -->
+                <rect x="35" y="64" width="32" height="24" rx="11" fill="url(#shirtGrad)"/>
+                <path d="M36 86 Q32 95 48 95 L56 95" fill="none" stroke="url(#pantsGrad)" stroke-width="11" stroke-linecap="round"/>
+                <ellipse cx="34" cy="96" rx="6.5" ry="4" fill="#C84B78"/>
+                <!-- 腕と開いた本 -->
+                <path d="M35 72 L30 80 L40 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M65 72 L68 80 L58 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- 本 -->
+                <path d="M34 75 L48 79 L62 75 L62 88 L48 92 L34 88 Z" fill="#9A5B32" stroke="#5C3216" stroke-width="1.2"/>
+                <path d="M36 74 L48 78 L60 74 L60 86 L48 90 L36 86 Z" fill="#FFFBEB"/>
+                <line x1="48" y1="78" x2="48" y2="90" stroke="#CBD5E1" stroke-width="1.2"/>
+                ${renderHead('normal', 4)}
+            `;
+            break;
+    }
+
+    return `<svg viewBox="0 0 100 112" class="w-full h-full drop-shadow-sm">${commonDefs}${bodySvg}</svg>`;
+}
+
+/**
+ * アプリケーション状態管理
+ */
+const state = {
+    sourcePdfs: [], // { id, name, bytes, pdfDoc, pdfJsDoc }
+    pages: [],      // { id, sourcePdfId, pageIndex (0-based, -1なら白紙), isBlank, width, height, thumbnailDataUrl }
+    numbering: {
+        enabled: true,
+        position: 'bottom-center',
+        format: 'simple',
+        startNumber: 1,
+        skipPages: 0,
+        fontSize: 12,
+        marginSize: 24,
+        fontColor: '#1E293B'
+    },
+    insertTargetIndex: null, // 特定位置にPDFを挿入する際のインデックス
+    draggedIndex: null
+};
+
+/**
+ * DOM要素参照
+ */
+const els = {
+    mascotContainer: document.getElementById('mascotContainer'),
+    mascotSvgWrapper: document.getElementById('mascotSvgWrapper'),
+    mascotMoodBadge: document.getElementById('mascotMoodBadge'),
+    mascotMessage: document.getElementById('mascotMessage'),
+    pageCountBadge: document.getElementById('pageCountBadge'),
+
+    emptyDropZone: document.getElementById('emptyDropZone'),
+    workspaceContainer: document.getElementById('workspaceContainer'),
+    pagesGrid: document.getElementById('pagesGrid'),
+
+    fileInput: document.getElementById('fileInput'),
+    insertPdfInput: document.getElementById('insertPdfInput'),
+    btnSelectInitialFile: document.getElementById('btnSelectInitialFile'),
+    btnAddBlankPage: document.getElementById('btnAddBlankPage'),
+    btnReverseOrder: document.getElementById('btnReverseOrder'),
+    btnResetAll: document.getElementById('btnResetAll'),
+    btnDownload: document.getElementById('btnDownload'),
+
+    enableNumbering: document.getElementById('enableNumbering'),
+    numberingStatusText: document.getElementById('numberingStatusText'),
+    numberingControls: document.getElementById('numberingControls'),
+    posBtns: document.querySelectorAll('.pos-btn'),
+    numberFormat: document.getElementById('numberFormat'),
+    startNumber: document.getElementById('startNumber'),
+    skipPages: document.getElementById('skipPages'),
+    fontSize: document.getElementById('fontSize'),
+    marginSize: document.getElementById('marginSize'),
+    fontColor: document.getElementById('fontColor'),
+    formatPreviewSample: document.getElementById('formatPreviewSample'),
+
+    previewModal: document.getElementById('previewModal'),
+    modalTitle: document.getElementById('modalTitle'),
+    modalCanvas: document.getElementById('modalCanvas'),
+    modalNumberOverlay: document.getElementById('modalNumberOverlay'),
+    modalMetaInfo: document.getElementById('modalMetaInfo'),
+    btnCloseModal: document.getElementById('btnCloseModal'),
+    btnCloseModalBottom: document.getElementById('btnCloseModalBottom'),
+
+    confirmModal: document.getElementById('confirmModal'),
+    confirmTitle: document.getElementById('confirmTitle'),
+    confirmMessage: document.getElementById('confirmMessage'),
+    btnConfirmCancel: document.getElementById('btnConfirmCancel'),
+    btnConfirmOk: document.getElementById('btnConfirmOk'),
+
+    loadingOverlay: document.getElementById('loadingOverlay'),
+    loadingMascot: document.getElementById('loadingMascot'),
+    loadingText: document.getElementById('loadingText')
+};
+
+/**
+ * カサイくんのポーズ＆セリフ更新関数
+ */
+function updateMascot(pose, moodLabel, message, animClass = 'anim-bounce') {
+    els.mascotSvgWrapper.innerHTML = getKasaiMascotSVG(pose);
+    els.mascotMoodBadge.textContent = moodLabel;
+    els.mascotMessage.textContent = message;
+
+    els.mascotSvgWrapper.className = 'w-full h-full flex items-center justify-center ' + animClass;
+    if (animClass === 'anim-jump') {
+        setTimeout(() => {
+            els.mascotSvgWrapper.className = 'w-full h-full flex items-center justify-center anim-bounce';
+        }, 800);
+    }
+}
+
+/**
+ * ページ番号文字列のフォーマット生成
+ * @param {number} physicalIndex 0始まりの現在のページ位置
+ * @param {number} totalPages 総ページ数
+ * @returns {string|null} 印字する文字列（スキップ対象ならnull）
+ */
+function formatPageNumberText(physicalIndex, totalPages) {
+    if (!state.numbering.enabled) return null;
+
+    const skip = Math.max(0, parseInt(state.numbering.skipPages, 10) || 0);
+    if (physicalIndex < skip) return null;
+
+    const start = parseInt(state.numbering.startNumber, 10);
+    const validStart = isNaN(start) ? 1 : start;
+
+    const logicalNum = validStart + (physicalIndex - skip);
+    const logicalTotal = validStart + Math.max(0, totalPages - skip - 1);
+
+    switch (state.numbering.format) {
+        case 'slash':
+            return `${logicalNum} / ${logicalTotal}`;
+        case 'dash':
+            return `- ${logicalNum} -`;
+        case 'page':
+            return `Page ${logicalNum}`;
+        case 'p':
+            return `p.${logicalNum}`;
+        case 'simple':
+        default:
+            return `${logicalNum}`;
+    }
+}
+
+/**
+ * 位置クラス（カードプレビュー上のバッジ配置用）を取得
+ */
+function getPositionCssClasses(position) {
+    switch (position) {
+        case 'top-left':      return 'top-2 left-2.5';
+        case 'top-center':    return 'top-2 left-1/2 -translate-x-1/2';
+        case 'top-right':     return 'top-2 right-2.5';
+        case 'bottom-left':   return 'bottom-2 left-2.5';
+        case 'bottom-right':  return 'bottom-2 right-2.5';
+        case 'bottom-center':
+        default:              return 'bottom-2 left-1/2 -translate-x-1/2';
+    }
+}
+
+/**
+ * カスタム確認モーダル（confirm代替）
+ */
+function showConfirmDialog(title, message, onConfirm) {
+    els.confirmTitle.textContent = title;
+    els.confirmMessage.textContent = message;
+    els.confirmModal.classList.remove('hidden');
+
+    const cleanup = () => {
+        els.confirmModal.classList.add('hidden');
+        els.btnConfirmOk.onclick = null;
+        els.btnConfirmCancel.onclick = null;
+    };
+
+    els.btnConfirmOk.onclick = () => {
+        cleanup();
+        onConfirm();
+    };
+    els.btnConfirmCancel.onclick = cleanup;
+}
+
+/**
+ * ローディング表示制御
+ */
+function setLoading(isLoading, text = 'カサイくんがダッシュで処理中...') {
+    if (isLoading) {
+        els.loadingMascot.innerHTML = getKasaiMascotSVG('running');
+        els.loadingText.textContent = text;
+        els.loadingOverlay.classList.remove('hidden');
+    } else {
+        els.loadingOverlay.classList.add('hidden');
+    }
+}
+
+/**
+ * PDFファイルを読み込み、サムネイルとページデータを生成
+ */
+async function handlePdfFiles(fileList, insertAtIndex = null) {
+    const files = Array.from(fileList).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+    if (files.length === 0) {
+        updateMascot('surprised', 'びっくり！', 'あれれ？PDFファイルを選んでほしいな！他のファイル形式は読めないんだ…。');
+        return;
+    }
+
+    setLoading(true, 'PDFページを読み込んでサムネイルを作成中...');
+
+    try {
+        const newPagesBatch = [];
+
+        for (const file of files) {
+            const arrayBuffer = await file.arrayBuffer();
+            // PDF-Lib用とPDF.js用でバッファを複製して保持
+            const bytesCopyForPdfLib = arrayBuffer.slice(0);
+            const bytesCopyForPdfJs = arrayBuffer.slice(0);
+
+            const pdfLibDoc = await PDFLib.PDFDocument.load(bytesCopyForPdfLib, { ignoreEncryption: true });
+            const pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(bytesCopyForPdfJs) }).promise;
+
+            const sourceId = 'src_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+            state.sourcePdfs.push({
+                id: sourceId,
+                name: file.name,
+                pdfLibDoc,
+                pdfJsDoc
+            });
+
+            const numPages = pdfJsDoc.numPages;
+            for (let i = 0; i < numPages; i++) {
+                const page = await pdfJsDoc.getPage(i + 1);
+                const viewport = page.getViewport({ scale: 0.45 }); // サムネイル用解像度
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+
+                await page.render({ canvasContext: ctx, viewport }).promise;
+
+                // 元ページのPDFポイントサイズ取得
+                const libPage = pdfLibDoc.getPage(i);
+                const { width, height } = libPage.getSize();
+
+                newPagesBatch.push({
+                    id: 'pg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+                    sourcePdfId: sourceId,
+                    sourceName: file.name,
+                    pageIndex: i,
+                    isBlank: false,
+                    width,
+                    height,
+                    thumbnailDataUrl: canvas.toDataURL('image/jpeg', 0.82)
+                });
+            }
+        }
+
+        if (insertAtIndex !== null && insertAtIndex >= 0 && insertAtIndex <= state.pages.length) {
+            state.pages.splice(insertAtIndex, 0, ...newPagesBatch);
+            updateMascot('jump', '挿入完了！', `${insertAtIndex + 1}ページ目の位置に ${newPagesBatch.length} ページ挿入したよ！バッチリ！`, 'anim-jump');
+        } else {
+            state.pages.push(...newPagesBatch);
+            updateMascot('jump', '読み込み完了！', `やったね！合計 ${newPagesBatch.length} ページ読み込んだよ！ドラッグで順番を変えたり番号を設定してみてね！`, 'anim-jump');
+        }
+
+        renderWorkspace();
+    } catch (err) {
+        console.error(err);
+        updateMascot('crying', 'エラー発生…', 'ごめんね、PDFの読み込み中にエラーが起きちゃった…。パスワード保護されたPDFは読み込めない場合があるよ。');
+    } finally {
+        setLoading(false);
+    }
+}
+
+/**
+ * 白紙ページの挿入
+ * @param {number|null} insertAtIndex 挿入先インデックス（nullなら末尾）
+ */
+function insertBlankPage(insertAtIndex = null) {
+    // 基準サイズ（直前のページまたはA4縦: 595.28 x 841.89 pt）
+    let width = 595.28;
+    let height = 841.89;
+    if (state.pages.length > 0) {
+        const refIdx = insertAtIndex !== null && insertAtIndex > 0 ? insertAtIndex - 1 : state.pages.length - 1;
+        width = state.pages[refIdx].width;
+        height = state.pages[refIdx].height;
+    }
+
+    const blankPage = {
+        id: 'blank_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+        sourcePdfId: null,
+        sourceName: '白紙ページ',
+        pageIndex: -1,
+        isBlank: true,
+        width,
+        height,
+        thumbnailDataUrl: null
+    };
+
+    if (insertAtIndex !== null && insertAtIndex >= 0 && insertAtIndex <= state.pages.length) {
+        state.pages.splice(insertAtIndex, 0, blankPage);
+        updateMascot('wave', '白紙挿入！', `${insertAtIndex + 1}ページ目の前に白紙ページを差し込んだよ！`);
+    } else {
+        state.pages.push(blankPage);
+        updateMascot('wave', '白紙追加！', '末尾に白紙ページを追加したよ！区切りページにも便利だね！');
+    }
+
+    renderWorkspace();
+}
+
+/**
+ * ワークスペース全体の再描画
+ */
+function renderWorkspace() {
+    const count = state.pages.length;
+    els.pageCountBadge.textContent = `現在 ${count} ページ`;
+
+    // サンプルプレビューテキストの更新
+    const sampleText = formatPageNumberText(state.numbering.skipPages, Math.max(count, state.numbering.skipPages + 10));
+    els.formatPreviewSample.textContent = state.numbering.enabled ? (sampleText || '1') : '（ページ番号なし）';
+    els.formatPreviewSample.style.color = state.numbering.enabled ? state.numbering.fontColor : '#94A3B8';
+
+    if (count === 0) {
+        els.emptyDropZone.classList.remove('hidden');
+        els.workspaceContainer.classList.add('hidden');
+        els.btnResetAll.classList.add('hidden');
+        els.btnDownload.disabled = true;
+        els.btnDownload.className = 'bg-slate-300 text-slate-500 cursor-not-allowed font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-2 border-2 border-transparent';
+        return;
+    }
+
+    els.emptyDropZone.classList.add('hidden');
+    els.workspaceContainer.classList.remove('hidden');
+    els.btnResetAll.classList.remove('hidden');
+
+    els.btnDownload.disabled = false;
+    els.btnDownload.className = 'bg-kasaiRed hover:bg-red-700 text-white cursor-pointer font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-2 border-2 border-slate-900 shadow-pop-red active:translate-y-0.5';
+
+    // グリッド再構築
+    els.pagesGrid.innerHTML = '';
+
+    state.pages.forEach((page, idx) => {
+        const numText = formatPageNumberText(idx, count);
+        const posClasses = getPositionCssClasses(state.numbering.position);
+
+        const card = document.createElement('div');
+        card.className = 'page-card bg-white rounded-2xl border-2 border-slate-300 hover:border-kasaiBlue shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden select-none group relative';
+        card.draggable = true;
+        card.dataset.index = idx;
+
+        // ドラッグ＆ドロップイベント
+        card.addEventListener('dragstart', (e) => {
+            state.draggedIndex = idx;
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            document.querySelectorAll('.page-card').forEach(c => c.classList.remove('drag-over'));
+            state.draggedIndex = null;
+        });
+        card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (state.draggedIndex !== null && state.draggedIndex !== idx) {
+                card.classList.add('drag-over');
+            }
+        });
+        card.addEventListener('dragleave', () => {
+            card.classList.remove('drag-over');
+        });
+        card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            card.classList.remove('drag-over');
+            if (state.draggedIndex !== null && state.draggedIndex !== idx) {
+                movePage(state.draggedIndex, idx);
+            }
+        });
+
+        // 番号オーバーレイHTML
+        const numberBadgeHtml = numText !== null
+            ? `<div class="absolute ${posClasses} px-2 py-0.5 rounded bg-white/90 border border-slate-300 shadow-xs text-[11px] font-extrabold pointer-events-none z-10" style="color: ${state.numbering.fontColor};">${escapeHtml(numText)}</div>`
+            : `<div class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-slate-800/70 text-white text-[10px] font-bold pointer-events-none z-10">番号なし</div>`;
+
+        // サムネイル部分HTML
+        const thumbHtml = page.isBlank
+            ? `<div class="w-full h-full bg-white flex flex-col items-center justify-center text-slate-400 border border-dashed border-slate-300 rounded-lg">
+                   <i class="fa-regular fa-file text-3xl mb-1"></i>
+                   <span class="text-xs font-bold">白紙ページ</span>
+               </div>`
+            : `<img src="${page.thumbnailDataUrl}" alt="Page ${idx + 1}" class="max-w-full max-h-full object-contain shadow-xs border border-slate-200 bg-white">`;
+
+        card.innerHTML = `
+            <!-- カード上部ヘッダー -->
+            <div class="bg-slate-50 px-3 py-1.5 border-b border-slate-200 flex items-center justify-between gap-1">
+                <span class="text-xs font-extrabold text-kasaiBlue flex items-center gap-1">
+                    <span class="bg-kasaiYellow text-slate-900 px-1.5 py-0.2 rounded border border-slate-900 text-[11px]">${idx + 1}</span>
+                    <span class="truncate max-w-[110px] text-slate-600 font-bold text-[11px]" title="${escapeHtml(page.sourceName)}">${escapeHtml(page.sourceName)}</span>
+                </span>
+                <div class="flex items-center gap-1">
+                    <button type="button" class="btn-preview-page w-6 h-6 rounded-lg hover:bg-sky-100 text-slate-500 hover:text-kasaiBlue flex items-center justify-center transition" title="拡大プレビュー">
+                        <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                    </button>
+                    <button type="button" class="btn-delete-page w-6 h-6 rounded-lg hover:bg-red-100 text-slate-400 hover:text-kasaiRed flex items-center justify-center transition" title="このページを削除">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- サムネイル表示エリア -->
+            <div class="relative h-52 bg-slate-100/80 p-3 flex items-center justify-center cursor-grab active:cursor-grabbing overflow-hidden">
+                ${thumbHtml}
+                ${numberBadgeHtml}
+            </div>
+
+            <!-- カード下部アクションバー（入れ替え・挿入） -->
+            <div class="bg-white px-2 py-1.5 border-t border-slate-200 flex items-center justify-between gap-1 text-[11px] font-bold">
+                <div class="flex items-center gap-1">
+                    <button type="button" class="btn-move-prev px-2 py-1 rounded-lg bg-slate-100 hover:bg-kasaiYellow text-slate-700 disabled:opacity-30 disabled:pointer-events-none transition" ${idx === 0 ? 'disabled' : ''} title="1つ前へ移動">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <button type="button" class="btn-move-next px-2 py-1 rounded-lg bg-slate-100 hover:bg-kasaiYellow text-slate-700 disabled:opacity-30 disabled:pointer-events-none transition" ${idx === count - 1 ? 'disabled' : ''} title="1つ後ろへ移動">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1">
+                    <button type="button" class="btn-insert-blank-here px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-kasaiBlue border border-sky-200 transition" title="このページの直前に白紙を挿入">
+                        +白紙
+                    </button>
+                    <button type="button" class="btn-insert-pdf-here px-2 py-1 rounded-lg bg-amber-50 hover:bg-kasaiYellow text-slate-800 border border-amber-300 transition" title="このページの直前に別PDFを挿入">
+                        +PDF
+                    </button>
+                </div>
+            </div>
+        `;
+
+        // ボタンイベントバインド
+        card.querySelector('.btn-delete-page').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deletePage(idx);
+        });
+        card.querySelector('.btn-move-prev').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (idx > 0) movePage(idx, idx - 1);
+        });
+        card.querySelector('.btn-move-next').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (idx < count - 1) movePage(idx, idx + 1);
+        });
+        card.querySelector('.btn-insert-blank-here').addEventListener('click', (e) => {
+            e.stopPropagation();
+            insertBlankPage(idx);
+        });
+        card.querySelector('.btn-insert-pdf-here').addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.insertTargetIndex = idx;
+            els.insertPdfInput.value = '';
+            els.insertPdfInput.click();
+        });
+        card.querySelector('.btn-preview-page').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openPagePreviewModal(idx);
+        });
+
+        els.pagesGrid.appendChild(card);
+    });
+}
+
+/**
+ * ページの移動（入れ替え）
+ */
+function movePage(fromIdx, toIdx) {
+    const [moved] = state.pages.splice(fromIdx, 1);
+    state.pages.splice(toIdx, 0, moved);
+    updateMascot('running', '入れ替え中！', `${fromIdx + 1}ページ目を ${toIdx + 1}ページ目の位置に移動したよ！番号も自動で振り直したからね！`);
+    renderWorkspace();
+}
+
+/**
+ * ページの削除
+ */
+function deletePage(idx) {
+    state.pages.splice(idx, 1);
+    if (state.pages.length === 0) {
+        updateMascot('reading', '待機中', '全部のページを削除したよ！新しいPDFを読み込んでね。');
+    } else {
+        updateMascot('crying', 'さよなら〜', `${idx + 1}ページ目を削除したよ！残りは ${state.pages.length} ページだね。`);
+    }
+    renderWorkspace();
+}
+
+/**
+ * 拡大プレビューモーダルを開く
+ */
+async function openPagePreviewModal(idx) {
+    const page = state.pages[idx];
+    if (!page) return;
+
+    els.modalTitle.innerHTML = `<i class="fa-solid fa-magnifying-glass-plus text-kasaiBlue"></i> <span>${idx + 1}ページ目 プレビュー（${escapeHtml(page.sourceName)}）</span>`;
+    els.modalMetaInfo.textContent = `サイズ: ${Math.round(page.width)} × ${Math.round(page.height)} pt`;
+
+    const canvas = els.modalCanvas;
+    const ctx = canvas.getContext('2d');
+
+    if (page.isBlank) {
+        canvas.width = page.width;
+        canvas.height = page.height;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    } else {
+        const src = state.sourcePdfs.find(s => s.id === page.sourcePdfId);
+        if (src) {
+            const pdfPage = await src.pdfJsDoc.getPage(page.pageIndex + 1);
+            const viewport = pdfPage.getViewport({ scale: 1.3 });
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+        }
+    }
+
+    // 番号オーバーレイ配置
+    const numText = formatPageNumberText(idx, state.pages.length);
+    const overlay = els.modalNumberOverlay;
+    if (numText !== null) {
+        overlay.textContent = numText;
+        overlay.style.display = 'block';
+        overlay.style.color = state.numbering.fontColor;
+        overlay.style.fontSize = `${Math.max(12, state.numbering.fontSize * 1.3)}px`;
+
+        // 位置リセット
+        overlay.style.top = '';
+        overlay.style.bottom = '';
+        overlay.style.left = '';
+        overlay.style.right = '';
+        overlay.style.transform = '';
+
+        const marginPx = `${Math.max(8, state.numbering.marginSize * 1.2)}px`;
+        const pos = state.numbering.position;
+        if (pos.startsWith('top')) overlay.style.top = marginPx;
+        if (pos.startsWith('bottom')) overlay.style.bottom = marginPx;
+        if (pos.endsWith('left')) overlay.style.left = marginPx;
+        if (pos.endsWith('right')) overlay.style.right = marginPx;
+        if (pos.endsWith('center')) {
+            overlay.style.left = '50%';
+            overlay.style.transform = 'translateX(-50%)';
+        }
+    } else {
+        overlay.style.display = 'none';
+    }
+
+    els.previewModal.classList.remove('hidden');
+}
+
+/**
+ * HEXカラー文字列をPDF-Lib用のRGBオブジェクトに変換
+ */
+function hexToRgbPdfLib(hex) {
+    const clean = hex.replace('#', '');
+    const r = parseInt(clean.substring(0, 2), 16) / 255;
+    const g = parseInt(clean.substring(2, 4), 16) / 255;
+    const b = parseInt(clean.substring(4, 6), 16) / 255;
+    return PDFLib.rgb(isNaN(r) ? 0 : r, isNaN(g) ? 0 : g, isNaN(b) ? 0 : b);
+}
+
+/**
+ * 完成PDFの生成とダウンロード
+ */
+async function generateAndDownloadPdf() {
+    if (state.pages.length === 0) return;
+
+    setLoading(true, 'カサイくんがページ番号を丁寧にスタンプ中...');
+
+    try {
+        const outPdf = await PDFLib.PDFDocument.create();
+        const font = await outPdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
+
+        const fontSize = Math.max(6, Math.min(72, parseFloat(state.numbering.fontSize) || 12));
+        const margin = Math.max(4, Math.min(200, parseFloat(state.numbering.marginSize) || 24));
+        const textColor = hexToRgbPdfLib(state.numbering.fontColor);
+        const totalPages = state.pages.length;
+
+        for (let i = 0; i < totalPages; i++) {
+            const pageItem = state.pages[i];
+            let targetPage;
+
+            if (pageItem.isBlank) {
+                targetPage = outPdf.addPage([pageItem.width, pageItem.height]);
+            } else {
+                const src = state.sourcePdfs.find(s => s.id === pageItem.sourcePdfId);
+                if (!src) continue;
+                const [copiedPage] = await outPdf.copyPages(src.pdfLibDoc, [pageItem.pageIndex]);
+                targetPage = outPdf.addPage(copiedPage);
+            }
+
+            // ページ番号印字
+            const label = formatPageNumberText(i, totalPages);
+            if (label !== null) {
+                const { width, height } = targetPage.getSize();
+                const textWidth = font.widthOfTextAtSize(label, fontSize);
+                const textHeight = font.heightAtSize(fontSize);
+
+                let x = (width - textWidth) / 2;
+                let y = margin;
+
+                const pos = state.numbering.position;
+                // Y座標計算（PDF-Libは左下が原点(0,0)）
+                if (pos.startsWith('top')) {
+                    y = height - margin - textHeight * 0.75;
+                } else {
+                    y = margin;
+                }
+
+                // X座標計算
+                if (pos.endsWith('left')) {
+                    x = margin;
+                } else if (pos.endsWith('right')) {
+                    x = width - margin - textWidth;
+                } else {
+                    x = (width - textWidth) / 2;
+                }
+
+                targetPage.drawText(label, {
+                    x: Math.max(4, x),
+                    y: Math.max(4, y),
+                    size: fontSize,
+                    font: font,
+                    color: textColor
+                });
+            }
+        }
+
+        const pdfBytes = await outPdf.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        const now = new Date();
+        const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+        const fileName = `kasai_numbered_${stamp}.pdf`;
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        updateMascot('jump', '完成おめでとう！', `やったーー！！「${fileName}」をダウンロードしたよ！またいつでも使ってね！`, 'anim-jump');
+    } catch (err) {
+        console.error(err);
+        updateMascot('crying', '出力エラー…', 'ごめんね！PDFの書き出し中に問題が起きちゃった…。別のPDFでも試してみてね。');
+    } finally {
+        setLoading(false);
+    }
+}
+
+/**
+ * HTMLエスケープヘルパー
+ */
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+/**
+ * イベントリスナー初期化
+ */
+function initEvents() {
+    // 初期マスコット描画
+    updateMascot('reading', '待機中', 'やあ！まずは下のエリアにPDFファイルをドロップするか、ボタンから選んでね！複数ファイルの結合もOKだよ！');
+
+    // マスコットクリックでランダムリアクション
+    const funReactions = [
+        { pose: 'coffee', mood: 'ひとやすみ', msg: 'ふぅ〜、コーヒー美味しいなぁ。ゆっくりページ構成を考えてね！' },
+        { pose: 'wave', mood: '応援中！', msg: 'I ♥ KASAI！ページ番号付けなら僕に任せて！' },
+        { pose: 'thinking', mood: 'アイデア中', msg: '表紙に番号を入れたくない時は「先頭スキップ数」を 1 にするのがコツだよ！' },
+        { pose: 'jump', mood: '元気いっぱい', msg: 'ドラッグ＆ドロップで直感的にページを入れ替えられるよ！やってみて！' }
+    ];
+    els.mascotContainer.addEventListener('click', () => {
+        const pick = funReactions[Math.floor(Math.random() * funReactions.length)];
+        updateMascot(pick.pose, pick.mood, pick.msg, pick.pose === 'jump' ? 'anim-jump' : 'anim-bounce');
+    });
+
+    // ファイル選択ボタン・インプット
+    els.btnSelectInitialFile.addEventListener('click', () => els.fileInput.click());
+    els.emptyDropZone.addEventListener('click', (e) => {
+        if (e.target !== els.btnSelectInitialFile && !els.btnSelectInitialFile.contains(e.target)) {
+            els.fileInput.click();
+        }
+    });
+
+    els.fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handlePdfFiles(e.target.files, null);
+            e.target.value = '';
+        }
+    });
+
+    // 特定位置へのPDF挿入インプット
+    els.insertPdfInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handlePdfFiles(e.target.files, state.insertTargetIndex);
+            state.insertTargetIndex = null;
+            e.target.value = '';
+        }
+    });
+
+    // ドラッグ＆ドロップ（画面全体対応）
+    ['dragenter', 'dragover'].forEach(evtName => {
+        els.emptyDropZone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            els.emptyDropZone.classList.add('bg-amber-100/70', 'border-kasaiRed');
+        });
+    });
+    ['dragleave', 'drop'].forEach(evtName => {
+        els.emptyDropZone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            els.emptyDropZone.classList.remove('bg-amber-100/70', 'border-kasaiRed');
+        });
+    });
+    els.emptyDropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handlePdfFiles(e.dataTransfer.files, null);
+        }
+    });
+
+    // ワークスペース表示中も外部PDFファイルのドロップを受け入れる
+    document.body.addEventListener('dragover', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+            e.preventDefault();
+        }
+    });
+    document.body.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            e.preventDefault();
+            if (!els.emptyDropZone.contains(e.target)) {
+                handlePdfFiles(e.dataTransfer.files, null);
+            }
+        }
+    });
+
+    // 白紙ページ追加
+    els.btnAddBlankPage.addEventListener('click', () => insertBlankPage(null));
+
+    // 逆順にする
+    els.btnReverseOrder.addEventListener('click', () => {
+        if (state.pages.length < 2) return;
+        state.pages.reverse();
+        updateMascot('surprised', 'ひっくり返った！', '全ページの順番を逆順に入れ替えたよ！びっくりした〜！');
+        renderWorkspace();
+    });
+
+    // 最初からやり直す
+    els.btnResetAll.addEventListener('click', () => {
+        showConfirmDialog(
+            'すべての編集内容をリセットしますか？',
+            '読み込んだPDFや並び替えの設定がすべてクリアされます。',
+            () => {
+                state.sourcePdfs = [];
+                state.pages = [];
+                updateMascot('reading', 'リセット完了', 'きれいにリセットしたよ！また新しいPDFファイルを読み込んでね！');
+                renderWorkspace();
+            }
+        );
+    });
+
+    // 付番ON/OFF切替
+    els.enableNumbering.addEventListener('change', (e) => {
+        state.numbering.enabled = e.target.checked;
+        els.numberingStatusText.textContent = e.target.checked ? '付番ON' : '付番OFF';
+        els.numberingControls.style.opacity = e.target.checked ? '1' : '0.45';
+        els.numberingControls.style.pointerEvents = e.target.checked ? 'auto' : 'none';
+        updateMascot(
+            e.target.checked ? 'wave' : 'thinking',
+            e.target.checked ? '付番ON' : '付番OFF',
+            e.target.checked
+                ? 'ページ番号の印字をONにしたよ！位置やスタイルを自由に選んでね！'
+                : 'ページ番号なし（ページの入れ替え・結合・削除のみ）モードにしたよ！'
+        );
+        renderWorkspace();
+    });
+
+    // 配置位置ボタン
+    els.posBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            els.posBtns.forEach(b => {
+                b.className = 'pos-btn py-2 px-1 rounded-xl text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 hover:border-kasaiBlue transition';
+            });
+            btn.className = 'pos-btn active py-2 px-1 rounded-xl text-xs font-extrabold border-2 border-kasaiBlue bg-kasaiYellow text-slate-900 shadow-sm transition';
+            state.numbering.position = btn.dataset.pos;
+            renderWorkspace();
+        });
+    });
+
+    // 各種入力設定のリアルタイム反映
+    els.numberFormat.addEventListener('change', (e) => {
+        state.numbering.format = e.target.value;
+        renderWorkspace();
+    });
+    els.startNumber.addEventListener('input', (e) => {
+        state.numbering.startNumber = e.target.value;
+        renderWorkspace();
+    });
+    els.skipPages.addEventListener('input', (e) => {
+        state.numbering.skipPages = e.target.value;
+        renderWorkspace();
+    });
+    els.fontSize.addEventListener('input', (e) => {
+        state.numbering.fontSize = e.target.value;
+        renderWorkspace();
+    });
+    els.marginSize.addEventListener('input', (e) => {
+        state.numbering.marginSize = e.target.value;
+        renderWorkspace();
+    });
+    els.fontColor.addEventListener('input', (e) => {
+        state.numbering.fontColor = e.target.value;
+        renderWorkspace();
+    });
+
+    // モーダル閉じる
+    els.btnCloseModal.addEventListener('click', () => els.previewModal.classList.add('hidden'));
+    els.btnCloseModalBottom.addEventListener('click', () => els.previewModal.classList.add('hidden'));
+    els.previewModal.addEventListener('click', (e) => {
+        if (e.target === els.previewModal) els.previewModal.classList.add('hidden');
+    });
+
+    // ダウンロード実行
+    els.btnDownload.addEventListener('click', generateAndDownloadPdf);
+}
+
+// 初期化実行
+window.addEventListener('DOMContentLoaded', initEvents);
+</script>
+</body>
+</html>
