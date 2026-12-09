@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Meeting Studio | リアルタイム音声文字起こし</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .highlight-term {
+      background: linear-gradient(120deg, rgba(99, 102, 241, 0.16) 0%, rgba(168, 85, 247, 0.16) 100%);
+      color: #4338ca;
+      border-bottom: 2px solid #6366f1;
+      font-weight: 600;
+      padding: 0 4px;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- トップナビゲーション -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20 shadow-md">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold tracking-tight">Gemini Meeting Studio</h1>
+          <span class="text-[10px] uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-semibold">Live AI</span>
+        </div>
+        <p class="text-[11px] text-slate-400">事前文脈学習型 リアルタイム会議レコーダー</p>
+      </div>
+    </div>
+
+    <!-- APIキー設定 -->
+    <div class="flex flex-wrap items-center gap-2 bg-slate-800/80 border border-slate-700/80 px-3 py-1.5 rounded-xl">
+      <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+      </svg>
+      <input
+        type="password"
+        id="apiKeyInput"
+        placeholder="Gemini API Key (AIzaSy...)"
+        class="text-xs bg-slate-900/90 text-slate-100 border border-slate-700 rounded-lg px-2.5 py-1.5 w-52 focus:outline-none focus:border-indigo-400 placeholder-slate-500"
+      />
+      <button
+        id="saveKeyBtn"
+        class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-3 py-1.5 rounded-lg transition cursor-pointer"
+      >
+        保存
+      </button>
+      <span id="keyStatus" class="text-[11px] text-emerald-400 font-medium hidden flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>接続準備OK
+      </span>
+      <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer"
+        class="text-[11px] text-slate-400 hover:text-indigo-300 underline ml-1">
+        キー取得↗
+      </a>
+    </div>
+  </header>
+
+  <!-- メインレイアウト -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左サイドバー：事前会議コンテキスト設定 -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            <h2 class="font-bold text-slate-800 text-sm">事前会議コンテキスト</h2>
+          </div>
+          <span class="text-[11px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md">録音中もリアルタイム反映</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">会議タイトル</label>
+          <input type="text" id="meetingTitle" placeholder="例：第3四半期 営業戦略定例"
+            class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">参加者（話者推定のヒント）</label>
+          <input type="text" id="participants" placeholder="例：佐藤部長, 鈴木, 田中(開発)"
+            class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">専門用語・固有名詞辞書</label>
+          <div class="flex gap-1.5">
+            <input type="text" id="termInput" placeholder="用語を入力してEnter..."
+              class="flex-1 text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition" />
+            <button id="addTermBtn" type="button"
+              class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-xl font-medium transition cursor-pointer">
+              追加
+            </button>
+          </div>
+          <div id="termTagsContainer" class="flex flex-wrap gap-1.5 mt-2.5 min-h-[24px]"></div>
+          <p class="text-[11px] text-slate-400 mt-1">登録した単語はAIが優先変換し、文字起こし内で強調表示されます。</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">アジェンダ・事前資料メモ</label>
+          <textarea id="agenda" rows="5" placeholder="・先月の売上振り返り&#10;・新規顧客獲得施策の進捗&#10;・来月のリソース配分について"
+            class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition"></textarea>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右メインエリア：スタジオレコーダー & 文字起こし -->
+    <section class="lg:col-span-8 flex flex-col gap-5">
+
+      <!-- ダーク波形モニター＆レコーダーデッキ -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-lg border border-slate-800 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <button id="recordBtn"
+              class="flex items-center gap-2.5 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-semibold px-6 py-3 rounded-full shadow-lg shadow-rose-500/25 transition-all cursor-pointer">
+              <span id="recordDot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              <span id="recordBtnText">録音開始</span>
+            </button>
+
+            <div>
+              <div class="flex items-baseline gap-2.5">
+                <span id="timerDisplay" class="font-mono-code text-2xl font-bold tracking-wider text-white">00:00:00</span>
+                <span id="liveBadge" class="hidden text-[10px] font-bold uppercase tracking-widest bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded">REC</span>
+              </div>
+              <p id="statusText" class="text-xs text-slate-400 mt-0.5">マイク待機中 — ボタンを押して会議を収録</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="chunkInterval" class="text-xs bg-slate-800 text-slate-200 border border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-400">
+              <option value="10000">10秒ごとに解析（高頻度）</option>
+              <option value="15000" selected>15秒ごとに解析（標準）</option>
+              <option value="30000">30秒ごとに解析（長時間節約）</option>
+            </select>
+            <a id="downloadAudioBtn" class="hidden flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              音声保存
+            </a>
+          </div>
+        </div>
+
+        <!-- リアルタイム波形キャンバス -->
+        <div class="relative bg-slate-950/90 rounded-xl border border-slate-800/90 overflow-hidden h-24 flex items-center justify-center">
+          <canvas id="visualizerCanvas" class="w-full h-full block"></canvas>
+          <div id="visualizerIdleOverlay" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="text-xs text-slate-500 font-mono-code tracking-wider">AUDIO WAVEFORM MONITOR — STANDBY</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- リアルタイム文字起こしフィード -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="font-bold text-slate-800 text-sm">リアルタイム文字起こしログ</h2>
+            <span id="segmentCount" class="text-[11px] bg-indigo-50 text-indigo-600 font-semibold px-2 py-0.5 rounded-full">0 件</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="clearTextBtn" class="text-xs text-slate-400 hover:text-rose-600 px-2 py-1.5 transition cursor-pointer">
+              クリア
+            </button>
+            <button id="copyTextBtn" class="text-xs bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl transition cursor-pointer">
+              全文コピー
+            </button>
+            <button id="downloadTxtBtn" class="text-xs bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl transition cursor-pointer">
+              TXT出力
+            </button>
+            <button id="generateMinutesBtn" class="text-xs bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold px-4 py-1.5 rounded-xl shadow-sm transition cursor-pointer">
+              ✨ AI議事録を作成
+            </button>
+          </div>
+        </div>
+
+        <div id="transcriptContainer" class="min-h-[280px] max-h-[440px] overflow-y-auto space-y-3 p-1 text-sm leading-relaxed">
+          <div id="emptyPlaceholder" class="flex flex-col items-center justify-center text-slate-400 py-16 gap-2">
+            <svg class="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+            </svg>
+            <p class="text-center text-xs leading-relaxed">
+              左パネルに会議情報や専門用語を入れて「録音開始」を押すと、<br />
+              文脈を理解しながらリアルタイムにテキスト化されます（文字は直接クリックで修正可）。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI議事録出力カード -->
+      <div id="minutesSection" class="hidden bg-white rounded-2xl border border-indigo-200 p-5 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+            <h2 class="font-bold text-indigo-950 text-sm">構造化 AI議事録</h2>
+          </div>
+          <button id="copyMinutesBtn" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+            議事録をコピー
+          </button>
+        </div>
+        <div id="minutesOutput" class="text-sm leading-relaxed whitespace-pre-wrap text-slate-700 bg-slate-50/80 p-4 rounded-xl border border-slate-200/80"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+    // アプリ状態
+    let isRecording = false;
+    let mediaStream = null;
+    let fullRecorder = null;
+    let fullAudioChunks = [];
+    let chunkTimer = null;
+    let secondsTimer = null;
+    let elapsedSeconds = 0;
+    let transcriptHistory = [];
+    let glossaryTerms = [];
+
+    // 波形ビジュアライザー用
+    let audioCtx = null;
+    let analyser = null;
+    let animationFrameId = null;
+
+    // DOM要素
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
+    const keyStatus = document.getElementById('keyStatus');
+    const recordBtn = document.getElementById('recordBtn');
+    const recordBtnText = document.getElementById('recordBtnText');
+    const recordDot = document.getElementById('recordDot');
+    const liveBadge = document.getElementById('liveBadge');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const statusText = document.getElementById('statusText');
+    const transcriptContainer = document.getElementById('transcriptContainer');
+    const downloadAudioBtn = document.getElementById('downloadAudioBtn');
+    const segmentCount = document.getElementById('segmentCount');
+    const canvas = document.getElementById('visualizerCanvas');
+    const canvasCtx = canvas.getContext('2d');
+    const visualizerIdleOverlay = document.getElementById('visualizerIdleOverlay');
+
+    // 保存済みAPIキーの読み込み
+    const savedKey = localStorage.getItem('gemini_meeting_api_key');
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+      keyStatus.classList.remove('hidden');
+    }
+
+    saveKeyBtn.addEventListener('click', () => {
+      const val = apiKeyInput.value.trim();
+      if (val) {
+        localStorage.setItem('gemini_meeting_api_key', val);
+        keyStatus.classList.remove('hidden');
+      } else {
+        localStorage.removeItem('gemini_meeting_api_key');
+        keyStatus.classList.add('hidden');
+      }
+    });
+
+    // 専門用語チップ管理
+    const termInput = document.getElementById('termInput');
+    const addTermBtn = document.getElementById('addTermBtn');
+    const termTagsContainer = document.getElementById('termTagsContainer');
+
+    function renderTermTags() {
+      termTagsContainer.innerHTML = '';
+      glossaryTerms.forEach((term, index) => {
+        const tag = document.createElement('span');
+        tag.className = 'inline-flex items-center gap-1 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-2.5 py-1 rounded-lg font-medium';
+        tag.innerHTML = `
+          <span>${escapeHtml(term)}</span>
+          <button type="button" class="text-indigo-400 hover:text-indigo-700 ml-0.5 cursor-pointer" data-idx="${index}">&times;</button>
+        `;
+        tag.querySelector('button').addEventListener('click', () => {
+          glossaryTerms.splice(index, 1);
+          renderTermTags();
+        });
+        termTagsContainer.appendChild(tag);
+      });
+    }
+
+    function addTermsFromInput() {
+      const raw = termInput.value.trim();
+      if (!raw) return;
+      const items = raw.split(/[,、\s]+/).map(s => s.trim()).filter(Boolean);
+      items.forEach(item => {
+        if (!glossaryTerms.includes(item)) glossaryTerms.push(item);
+      });
+      termInput.value = '';
+      renderTermTags();
+    }
+
+    addTermBtn.addEventListener('click', addTermsFromInput);
+    termInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addTermsFromInput();
+      }
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // 波形モニター描画
+    function startVisualizer(stream) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      source.connect(analyser);
+
+      visualizerIdleOverlay.classList.add('hidden');
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+
+      function draw() {
+        if (!isRecording) return;
+        animationFrameId = requestAnimationFrame(draw);
+
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        const width = canvas.width;
+        const height = canvas.height;
+
+        analyser.getByteFrequencyData(dataArray);
+        canvasCtx.clearRect(0, 0, width, height);
+
+        canvasCtx.strokeStyle = 'rgba(99, 102, 241, 0.2)';
+        canvasCtx.lineWidth = 1;
+        canvasCtx.beginPath();
+        canvasCtx.moveTo(0, height / 2);
+        canvasCtx.lineTo(width, height / 2);
+        canvasCtx.stroke();
+
+        const barCount = 48;
+        const totalBarSpace = width / barCount;
+        const barWidth = Math.max(3, totalBarSpace * 0.55);
+
+        const gradient = canvasCtx.createLinearGradient(0, 0, width, 0);
+        gradient.addColorStop(0, '#6366f1');
+        gradient.addColorStop(0.5, '#a855f7');
+        gradient.addColorStop(1, '#ec4899');
+        canvasCtx.fillStyle = gradient;
+
+        for (let i = 0; i < barCount; i++) {
+          const val = dataArray[i % bufferLength] / 255;
+          const barHeight = Math.max(4, val * (height * 0.82));
+          const x = i * totalBarSpace + (totalBarSpace - barWidth) / 2;
+          const y = (height - barHeight) / 2;
+
+          canvasCtx.beginPath();
+          canvasCtx.roundRect(x, y, barWidth, barHeight, 4);
+          canvasCtx.fill();
+        }
+      }
+      draw();
+    }
+
+    function stopVisualizer() {
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+      visualizerIdleOverlay.classList.remove('hidden');
+    }
+
+    function getMeetingContext() {
+      const pendingTerm = termInput.value.trim();
+      const allTerms = pendingTerm ? [...glossaryTerms, pendingTerm] : glossaryTerms;
+      return {
+        title: document.getElementById('meetingTitle').value.trim(),
+        participants: document.getElementById('participants').value.trim(),
+        glossary: allTerms.join(', '),
+        agenda: document.getElementById('agenda').value.trim(),
+        termsArray: allTerms
+      };
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function transcribeChunk(audioBlob, timestampLabel) {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) return;
+
+      statusText.textContent = 'AIが音声を解析・文字起こし中...';
+      try {
+        const base64Audio = await blobToBase64(audioBlob);
+        const ctx = getMeetingContext();
+        const recentContext = transcriptHistory.slice(-3).map(t => t.text).join('\n');
+
+        const prompt = `あなたは優秀な会議書記です。添付の会議音声を正確に日本語で文字起こししてください。
+以下の事前情報を踏まえ、固有名詞・人名・専門用語の漢字や表記を正しく変換してください。
+無音やノイズのみで発話がない場合は「(無音)」とだけ出力してください。発言者の区別がつく場合は「[話者A] 発言内容」のように記載し、余計な解説は含めないでください。
+
+【会議タイトル】${ctx.title || '未設定'}
+【参加者】${ctx.participants || '未設定'}
+【専門用語・固有名詞】${ctx.glossary || 'なし'}
+【アジェンダ・メモ】${ctx.agenda || 'なし'}
+【直前の会話文脈】
+${recentContext || '（開始直後）'}`;
+
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: audioBlob.type || 'audio/webm', data: base64Audio } }
+                ]
+              }]
+            })
+          }
+        );
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error?.message || 'APIエラーが発生しました');
+        }
+
+        const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (resultText && resultText !== '(無音)') {
+          appendTranscript(timestampLabel, resultText);
+        }
+        statusText.textContent = isRecording ? '録音中 — リアルタイム文字起こし稼働中' : '待機中';
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = `エラー: ${err.message}`;
+      }
+    }
+
+    function highlightTerms(text) {
+      let escaped = escapeHtml(text);
+      const { termsArray } = getMeetingContext();
+      if (termsArray.length === 0) return escaped;
+
+      termsArray.forEach(term => {
+        const safeTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${safeTerm})`, 'gi');
+        escaped = escaped.replace(regex, '<span class="highlight-term">$1</span>');
+      });
+      return escaped;
+    }
+
+    function appendTranscript(timeStr, text) {
+      const placeholder = document.getElementById('emptyPlaceholder');
+      if (placeholder) placeholder.remove();
+
+      const item = { time: timeStr, text };
+      transcriptHistory.push(item);
+      segmentCount.textContent = `${transcriptHistory.length} 件`;
+
+      const div = document.createElement('div');
+      div.className = 'p-3.5 rounded-xl bg-slate-50/90 hover:bg-slate-50 border border-slate-200/80 flex gap-3.5 items-start transition';
+      div.innerHTML = `
+        <span class="font-mono-code text-[11px] bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 rounded-md font-semibold mt-0.5 shrink-0">${timeStr}</span>
+        <div contenteditable="true" class="flex-1 text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/30 rounded-lg px-1.5 py-0.5">${highlightTerms(text)}</div>
+      `;
+
+      const editableDiv = div.querySelector('[contenteditable]');
+      editableDiv.addEventListener('blur', () => {
+        item.text = editableDiv.innerText;
+      });
+
+      transcriptContainer.appendChild(div);
+      transcriptContainer.scrollTop = transcriptContainer.scrollHeight;
+    }
+
+    function formatTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function recordSingleChunk() {
+      if (!isRecording || !mediaStream) return;
+      const chunkStartTime = formatTime(elapsedSeconds);
+      const recorder = new MediaRecorder(mediaStream);
+      const chunks = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onstop = () => {
+        if (chunks.length > 0) {
+          const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          transcribeChunk(blob, chunkStartTime);
+        }
+      };
+
+      recorder.start();
+      const intervalMs = Number(document.getElementById('chunkInterval').value);
+      chunkTimer = setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+        if (isRecording) recordSingleChunk();
+      }, intervalMs);
+    }
+
+    recordBtn.addEventListener('click', async () => {
+      if (!isRecording) {
+        const apiKey = apiKeyInput.value.trim();
+        if (!apiKey) {
+          alert('先に画面右上の「Gemini API Key」を入力して保存してください。');
+          apiKeyInput.focus();
+          return;
+        }
+
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          isRecording = true;
+          elapsedSeconds = 0;
+          fullAudioChunks = [];
+          downloadAudioBtn.classList.add('hidden');
+
+          startVisualizer(mediaStream);
+
+          fullRecorder = new MediaRecorder(mediaStream);
+          fullRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) fullAudioChunks.push(e.data);
+          };
+          fullRecorder.onstop = () => {
+            const fullBlob = new Blob(fullAudioChunks, { type: fullRecorder.mimeType || 'audio/webm' });
+            const url = URL.createObjectURL(fullBlob);
+            downloadAudioBtn.href = url;
+            downloadAudioBtn.download = `meeting_${new Date().toISOString().slice(0, 10)}.webm`;
+            downloadAudioBtn.classList.remove('hidden');
+          };
+          fullRecorder.start();
+
+          recordBtn.className = 'flex items-center gap-2.5 bg-slate-700 hover:bg-slate-600 text-white font-semibold px-6 py-3 rounded-full border border-slate-600 transition-all cursor-pointer';
+          recordDot.className = 'w-2.5 h-2.5 rounded-sm bg-rose-400 animate-pulse';
+          recordBtnText.textContent = '録音停止';
+          liveBadge.classList.remove('hidden');
+          statusText.textContent = '録音中 — リアルタイム文字起こし稼働中';
+
+          secondsTimer = setInterval(() => {
+            elapsedSeconds++;
+            timerDisplay.textContent = formatTime(elapsedSeconds);
+          }, 1000);
+
+          recordSingleChunk();
+        } catch (err) {
+          alert('マイクへのアクセスが許可されませんでした。ブラウザの権限設定を確認してください。');
+        }
+      } else {
+        isRecording = false;
+        clearInterval(secondsTimer);
+        clearTimeout(chunkTimer);
+        stopVisualizer();
+
+        if (fullRecorder && fullRecorder.state === 'recording') {
+          fullRecorder.stop();
+        }
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(track => track.stop());
+        }
+
+        recordBtn.className = 'flex items-center gap-2.5 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-semibold px-6 py-3 rounded-full shadow-lg shadow-rose-500/25 transition-all cursor-pointer';
+        recordDot.className = 'w-2.5 h-2.5 rounded-full bg-white';
+        recordBtnText.textContent = '録音開始';
+        liveBadge.classList.add('hidden');
+        statusText.textContent = '録音終了（最後の音声を解析中...）';
+      }
+    });
+
+    document.getElementById('clearTextBtn').addEventListener('click', () => {
+      if (transcriptHistory.length === 0) return;
+      if (confirm('表示中の文字起こしログをすべて消去しますか？')) {
+        transcriptHistory = [];
+        segmentCount.textContent = '0 件';
+        transcriptContainer.innerHTML = `
+          <div id="emptyPlaceholder" class="flex flex-col items-center justify-center text-slate-400 py-16 gap-2">
+            <p class="text-center text-xs">ログをクリアしました。「録音開始」を押すと新しく記録が始まります。</p>
+          </div>`;
+      }
+    });
+
+    document.getElementById('copyTextBtn').addEventListener('click', () => {
+      if (transcriptHistory.length === 0) return;
+      const fullText = transcriptHistory.map(t => `[${t.time}] ${t.text}`).join('\n');
+      navigator.clipboard.writeText(fullText);
+      alert('文字起こし全文をクリップボードにコピーしました。');
+    });
+
+    document.getElementById('downloadTxtBtn').addEventListener('click', () => {
+      if (transcriptHistory.length === 0) return;
+      const ctx = getMeetingContext();
+      const header = `会議名: ${ctx.title || '無題'}\n参加者: ${ctx.participants || '-'}\n日時: ${new Date().toLocaleString()}\n${'='.repeat(40)}\n\n`;
+      const body = transcriptHistory.map(t => `[${t.time}] ${t.text}`).join('\n\n');
+      const blob = new Blob([header + body], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `transcript_${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+    });
+
+    document.getElementById('generateMinutesBtn').addEventListener('click', async () => {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey || transcriptHistory.length === 0) {
+        alert('APIキーと文字起こしデータが必要です。');
+        return;
+      }
+
+      const btn = document.getElementById('generateMinutesBtn');
+      btn.textContent = '生成中...';
+      btn.disabled = true;
+
+      try {
+        const ctx = getMeetingContext();
+        const fullText = transcriptHistory.map(t => `[${t.time}] ${t.text}`).join('\n');
+        const prompt = `以下の会議情報と文字起こしログをもとに、ビジネス向けの構造化議事録を作成してください。
+
+【会議タイトル】${ctx.title || '未設定'}
+【参加者】${ctx.participants || '未設定'}
+【アジェンダ・事前メモ】${ctx.agenda || 'なし'}
+
+【出力フォーマット】
+1. 会議の要約（3〜5行）
+2. 決定事項（箇条書き）
+3. ネクストアクション・ToDo（担当者・期限があれば明記）
+4. 主な議論の要点
+
+【文字起こしログ】
+${fullText}`;
+
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error?.message || '議事録の生成に失敗しました');
+        }
+        const minutes = data.candidates?.[0]?.content?.parts?.[0]?.text || '生成に失敗しました。';
+        document.getElementById('minutesOutput').textContent = minutes;
+        document.getElementById('minutesSection').classList.remove('hidden');
+      } catch (err) {
+        alert(`議事録の生成に失敗しました: ${err.message}`);
+      } finally {
+        btn.textContent = '✨ AI議事録を作成';
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('copyMinutesBtn').addEventListener('click', () => {
+      const text = document.getElementById('minutesOutput').textContent;
+      navigator.clipboard.writeText(text);
+      alert('議事録をコピーしました。');
+    });
+
+    // 誤操作によるタブ閉じ・ページ更新の防止
+    window.addEventListener('beforeunload', (e) => {
+      if (isRecording || transcriptHistory.length > 0) {
+        e.preventDefault();
+        e.returnValue = 'データが消えますがよろしいですか？';
+      }
+    });
+  </script>
+</body>
+</html>
