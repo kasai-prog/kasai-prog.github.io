@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>カサイくんのワクワクPDFページ番号＆編集スタジオ</title>
+    <title>コージ君のワクワクPDFページ番号＆編集スタジオ</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: M PLUS Rounded 1c (遊び心のある丸ゴシック) -->
+    <!-- Google Fonts: M PLUS Rounded 1c / Noto Sans JP / Noto Serif JP / Kosugi Maru -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kosugi+Maru&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Noto+Sans+JP:wght@500;700;900&family=Noto+Serif+JP:wght@600;700;900&display=swap" rel="stylesheet">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- PDF-Lib (PDF生成・編集・ページ番号描画用) -->
@@ -153,10 +153,10 @@
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-                        <span>カサイくんのPDFページ番号スタジオ</span>
+                        <span>コージ君のPDFページ番号スタジオ</span>
                         <span class="hidden md:inline-block text-xs bg-kasaiBlue text-white px-2.5 py-0.5 rounded-full font-bold">ブラウザ完結・安全</span>
                     </h1>
-                    <p class="text-xs text-slate-800 font-medium hidden sm:block">ページの入れ替え・挿入・削除＆ノンブル（ページ番号）付けが楽しくできる！</p>
+                    <p class="text-xs text-slate-800 font-medium hidden sm:block">ポテト片手のコージ君と一緒に、ページの入れ替え・挿入・削除＆ノンブル付け！</p>
                 </div>
             </div>
 
@@ -173,11 +173,11 @@
         </div>
     </header>
 
-    <!-- カサイくんナビゲーションバー（キャラクター＆吹き出し） -->
+    <!-- コージ君ナビゲーションバー（キャラクター＆吹き出し） -->
     <section class="max-w-7xl w-full mx-auto px-4 pt-4 pb-2">
         <div class="bg-white/95 backdrop-blur rounded-3xl border-3 border-kasaiBlue p-3 sm:p-4 shadow-card flex flex-col sm:flex-row items-center gap-4 border-2 border-kasaiBlue">
             <!-- キャラクター表示コンテナ -->
-            <div id="mascotContainer" class="relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 bg-gradient-to-b from-amber-50 to-amber-100/70 rounded-2xl border-2 border-kasaiYellow flex items-center justify-center overflow-hidden shadow-inner cursor-pointer select-none" title="クリックするとカサイくんが反応するよ！">
+            <div id="mascotContainer" class="relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 bg-gradient-to-b from-amber-50 to-amber-100/70 rounded-2xl border-2 border-kasaiYellow flex items-center justify-center overflow-hidden shadow-inner cursor-pointer select-none" title="クリックするとコージ君が反応するよ！">
                 <div id="mascotSvgWrapper" class="w-full h-full flex items-center justify-center anim-bounce">
                     <!-- JSでポーズ別SVGを描画 -->
                 </div>
@@ -189,14 +189,14 @@
                 <div class="speech-bubble relative bg-white border-2 border-kasaiBlue rounded-2xl p-3 sm:p-4 shadow-sm">
                     <div class="flex items-center justify-between gap-2 mb-1">
                         <span class="text-xs font-extrabold text-kasaiBlue flex items-center gap-1.5">
-                            <i class="fa-solid fa-comment-dots"></i> カサイくんのガイド
+                            <i class="fa-solid fa-comment-dots"></i> コージ君のガイド
                         </span>
                         <span id="pageCountBadge" class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full border border-amber-300">
                             現在 0 ページ
                         </span>
                     </div>
                     <p id="mascotMessage" class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">
-                        やあ！まずは下のエリアにPDFファイルをドロップするか、ボタンから選んでね！複数ファイルの結合もOKだよ！
+                        やあ！ボクはコージ君！ポテトを食べながらPDF編集をお手伝いするよ！まずはPDFファイルをドロップするか選んでね！
                     </p>
                 </div>
             </div>
@@ -270,6 +270,8 @@
                         <label for="numberFormat" class="block text-xs font-extrabold text-slate-700 mb-1.5">2. 番号のスタイル</label>
                         <select id="numberFormat" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none">
                             <option value="simple">1, 2, 3 ...（シンプル）</option>
+                            <option value="kanji">一, 二, 三 ...（漢数字）</option>
+                            <option value="kanji-dash">- 一 -, - 二 - ...（漢数字・飾り）</option>
                             <option value="slash">1 / 10, 2 / 10 ...（総ページ数付き）</option>
                             <option value="dash">- 1 -, - 2 - ...（ハイフン飾り）</option>
                             <option value="page">Page 1, Page 2 ...（英語表記）</option>
@@ -277,14 +279,26 @@
                         </select>
                     </div>
 
+                    <!-- フォント選択 -->
+                    <div>
+                        <label for="fontFamily" class="block text-xs font-extrabold text-slate-700 mb-1.5">3. ページ番号のフォント</label>
+                        <select id="fontFamily" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none">
+                            <option value="gothic">ゴシック体（標準・くっきり）</option>
+                            <option value="mincho">明朝体（書籍・フォーマル）</option>
+                            <option value="rounded">丸ゴシック（やさしい・ポップ）</option>
+                            <option value="mono">等幅フォント（ビジネス・資料）</option>
+                            <option value="serif-en">欧文セリフ体（Times風）</option>
+                        </select>
+                    </div>
+
                     <!-- 開始番号 & スキップ設定 -->
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label for="startNumber" class="block text-xs font-extrabold text-slate-700 mb-1">3. 開始番号</label>
+                            <label for="startNumber" class="block text-xs font-extrabold text-slate-700 mb-1">4. 開始番号</label>
                             <input type="number" id="startNumber" value="1" min="0" max="9999" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none">
                         </div>
                         <div>
-                            <label for="skipPages" class="block text-xs font-extrabold text-slate-700 mb-1" title="表紙など、先頭から指定したページ数分は番号を印字しません">4. 先頭スキップ数</label>
+                            <label for="skipPages" class="block text-xs font-extrabold text-slate-700 mb-1" title="表紙など、先頭から指定したページ数分は番号を印字しません">5. 先頭スキップ数</label>
                             <input type="number" id="skipPages" value="0" min="0" max="999" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-kasaiBlue rounded-xl px-3 py-2 text-sm font-bold text-slate-800 outline-none">
                         </div>
                     </div>
@@ -421,13 +435,13 @@
     <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl border-4 border-kasaiBlue p-6 max-w-xs w-full text-center shadow-2xl">
             <div class="w-20 h-20 mx-auto mb-3 anim-wiggle" id="loadingMascot"></div>
-            <p id="loadingText" class="font-extrabold text-slate-900 text-base">処理中だよ！ちょっと待ってね...</p>
+            <p id="loadingText" class="font-extrabold text-slate-900 text-base">コージ君が処理中だよ！ちょっと待ってね...</p>
         </div>
     </div>
 
     <!-- フッター -->
     <footer class="bg-white border-t-2 border-slate-200 py-3 px-4 text-center text-xs text-slate-500 font-medium mt-auto">
-        <p>I ♥ KASAI PDF Studio — すべてのPDF編集処理はブラウザ内で完結し、サーバーには一切アップロードされません。</p>
+        <p>コージ君のPDF Studio (I ♥ KASAI) — すべてのPDF編集処理はブラウザ内で完結し、サーバーには一切アップロードされません。</p>
     </footer>
 </div>
 
@@ -438,22 +452,9 @@
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 /**
- * 添付画像のキャラクター「カサイくん」の各種ポーズSVGジェネレーター
- * ポーズ一覧:
- * - 'reading': 本を読んで待機中（左上）
- * - 'coffee': コーヒーを飲んで一息（上段左2）
- * - 'stretch': 伸びをしてリフレッシュ（上段右2）
- * - 'walking': ルンルン歩き（右上）
- * - 'crying': エラーや削除で涙（中段左）
- * - 'angry': 怒り（中段左2）
- * - 'surprised': びっくり！（中段右2）
- * - 'thinking': うーんと考え中（中段右）
- * - 'running': ダッシュで処理中！（左下）
- * - 'jump': 大成功！バンザイジャンプ（下段左2）
- * - 'wave': やあ！挨拶（下段右2）
- * - 'bow': お辞儀・ありがとう（右下）
+ * キャラクター「コージ君」の各種ポーズSVGジェネレーター（全ポーズでマクドナルド風ポテトを所持！）
  */
-function getKasaiMascotSVG(pose = 'reading') {
+function getKojiMascotSVG(pose = 'reading') {
     // 共通パーツ：特徴的な左に跳ねた黒髪、黒縁メガネ、黄色い「I ♥ KASAI」トレーナー、青いズボン、ピンクの靴
     const commonDefs = `
         <defs>
@@ -474,6 +475,22 @@ function getKasaiMascotSVG(pose = 'reading') {
                 <stop offset="100%" stop-color="#18181B"/>
             </linearGradient>
         </defs>
+    `;
+
+    // マクドナルド風フライドポテトSVGパーツ（赤い箱＋黄金色のMマーク＋山盛りポテト）
+    const renderFries = (x = 73, y = 66, angle = 14) => `
+        <g transform="translate(${x}, ${y}) rotate(${angle})">
+            <!-- フライドポテト（スティック複数本） -->
+            <rect x="-7" y="-13" width="2.4" height="14" rx="1" fill="#FACC15" stroke="#CA8A04" stroke-width="0.5" transform="rotate(-14)"/>
+            <rect x="-4" y="-15" width="2.5" height="15" rx="1" fill="#FDE047" stroke="#CA8A04" stroke-width="0.5" transform="rotate(-6)"/>
+            <rect x="-1" y="-16" width="2.5" height="16" rx="1" fill="#FACC15" stroke="#CA8A04" stroke-width="0.5"/>
+            <rect x="2" y="-15" width="2.5" height="15" rx="1" fill="#FDE047" stroke="#CA8A04" stroke-width="0.5" transform="rotate(7)"/>
+            <rect x="5" y="-12" width="2.3" height="13" rx="1" fill="#FACC15" stroke="#CA8A04" stroke-width="0.5" transform="rotate(15)"/>
+            <!-- 赤いポテトケース -->
+            <path d="M-8.5 -4 Q0 -1.5 8.5 -4 L6.5 11 Q0 12.5 -6.5 11 Z" fill="#DA291C" stroke="#991B1B" stroke-width="0.8"/>
+            <!-- ゴールデンアーチ風「M」ロゴ -->
+            <path d="M-3.8 7.5 L-3.8 2.2 Q-2 0 -0.2 3.8 L0 4.5 L0.2 3.8 Q2 0 3.8 2.2 L3.8 7.5" fill="none" stroke="#FFC72C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
     `;
 
     // 頭部（表情差分対応）
@@ -521,7 +538,6 @@ function getKasaiMascotSVG(pose = 'reading') {
             eyes = `<circle cx="41" cy="49" r="2.5" fill="#222"/><circle cx="59" cy="49" r="2.5" fill="#222"/>`;
             mouth = `<path d="M44 59 Q50 63 56 59" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
         } else {
-            // normal / reading / walking
             brows = `<path d="M36 41 Q41 39 45 41 M55 41 Q59 39 64 41" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
             eyes = `<circle cx="41" cy="49" r="2.4" fill="#222"/><circle cx="59" cy="49" r="2.4" fill="#222"/>`;
             mouth = `<path d="M44 59 Q50 63 56 59" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
@@ -529,17 +545,13 @@ function getKasaiMascotSVG(pose = 'reading') {
 
         return `
             <g transform="rotate(${tilt} 50 48)">
-                <!-- 耳 -->
                 <circle cx="29" cy="51" r="5" fill="url(#skinGrad)"/>
                 <circle cx="71" cy="51" r="5" fill="url(#skinGrad)"/>
-                <!-- 顔輪郭 -->
                 <rect x="30" y="30" width="40" height="38" rx="18" fill="${faceFill}"/>
-                <!-- 特徴的な左にツンと跳ねた黒髪 -->
                 <path d="M29 44 C26 30, 32 18, 50 18 C67 18, 74 28, 71 44 C69 36, 63 32, 50 32 C37 32, 31 36, 29 44 Z" fill="url(#hairGrad)"/>
                 <path d="M32 28 C24 26, 17 21, 14 16 C22 18, 30 19, 39 19 Z" fill="url(#hairGrad)"/>
                 ${brows}
                 ${eyes}
-                <!-- 黒縁メガネ -->
                 <rect x="33" y="44" width="15" height="10" rx="3" fill="none" stroke="#1E1E24" stroke-width="2"/>
                 <rect x="52" y="44" width="15" height="10" rx="3" fill="none" stroke="#1E1E24" stroke-width="2"/>
                 <line x1="48" y1="48" x2="52" y2="48" stroke="#1E1E24" stroke-width="2"/>
@@ -562,15 +574,13 @@ function getKasaiMascotSVG(pose = 'reading') {
         case 'jump':
             bodySvg = `
                 <g transform="translate(0, -5)">
-                    <!-- 万歳した腕 -->
                     <path d="M33 70 Q24 58 28 49" fill="none" stroke="url(#shirtGrad)" stroke-width="8" stroke-linecap="round"/>
                     <circle cx="28" cy="48" r="4" fill="url(#skinGrad)"/>
-                    <path d="M67 70 Q76 58 72 49" fill="none" stroke="url(#shirtGrad)" stroke-width="8" stroke-linecap="round"/>
-                    <circle cx="72" cy="48" r="4" fill="url(#skinGrad)"/>
-                    <!-- 胴体 -->
+                    <path d="M67 70 Q76 58 74 52" fill="none" stroke="url(#shirtGrad)" stroke-width="8" stroke-linecap="round"/>
+                    ${renderFries(76, 47, 15)}
+                    <circle cx="74" cy="52" r="4" fill="url(#skinGrad)"/>
                     <rect x="33" y="65" width="34" height="25" rx="11" fill="url(#shirtGrad)"/>
                     ${kasaiLogo}
-                    <!-- ジャンプ脚 -->
                     <path d="M36 87 Q32 95 27 93" fill="none" stroke="url(#pantsGrad)" stroke-width="10" stroke-linecap="round"/>
                     <ellipse cx="25" cy="93" rx="6" ry="4" fill="#C84B78"/>
                     <path d="M62 87 Q67 96 63 102" fill="none" stroke="url(#pantsGrad)" stroke-width="10" stroke-linecap="round"/>
@@ -583,15 +593,13 @@ function getKasaiMascotSVG(pose = 'reading') {
         case 'running':
             bodySvg = `
                 <g transform="rotate(-6 50 60)">
-                    <!-- 走る腕 -->
                     <path d="M34 70 L23 76 L27 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
                     <circle cx="27" cy="82" r="3.8" fill="url(#skinGrad)"/>
                     <path d="M66 70 L77 65 L75 58" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    ${renderFries(78, 53, 18)}
                     <circle cx="75" cy="58" r="3.8" fill="url(#skinGrad)"/>
-                    <!-- 胴体 -->
                     <rect x="33" y="65" width="34" height="25" rx="11" fill="url(#shirtGrad)"/>
                     ${kasaiLogo}
-                    <!-- 走る脚 -->
                     <path d="M38 88 L28 96 L22 94" fill="none" stroke="url(#pantsGrad)" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
                     <ellipse cx="20" cy="94" rx="6" ry="4" fill="#C84B78"/>
                     <path d="M60 88 L72 95 L79 91" fill="none" stroke="url(#pantsGrad)" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -603,17 +611,16 @@ function getKasaiMascotSVG(pose = 'reading') {
 
         case 'coffee':
             bodySvg = `
-                <!-- 胴体 -->
                 <rect x="33" y="65" width="34" height="26" rx="11" fill="url(#shirtGrad)"/>
                 ${kasaiLogo}
-                <!-- 脚 -->
                 <rect x="36" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
                 <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
                 <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
                 <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
-                <!-- 腕とコーヒーカップ -->
-                <path d="M66 71 L69 83" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
-                <circle cx="69" cy="84" r="3.8" fill="url(#skinGrad)"/>
+                <!-- 右手にポテト、左手にコーヒーの贅沢セット -->
+                <path d="M66 71 L74 75" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                ${renderFries(77, 70, 12)}
+                <circle cx="74" cy="75" r="3.8" fill="url(#skinGrad)"/>
                 <path d="M34 71 L28 66 L36 63" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
                 <rect x="35" y="59" width="9" height="8" rx="2" fill="#FFF" stroke="#CBD5E1" stroke-width="1"/>
                 <path d="M31 55 Q29 51 32 48" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/>
@@ -629,9 +636,10 @@ function getKasaiMascotSVG(pose = 'reading') {
                 <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
                 <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
                 <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
-                <path d="M33 71 L26 81 M67 71 L74 81" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <path d="M33 71 L26 81 M67 71 L75 76" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
                 <circle cx="26" cy="82" r="3.8" fill="url(#skinGrad)"/>
-                <circle cx="74" cy="82" r="3.8" fill="url(#skinGrad)"/>
+                ${renderFries(78, 70, 16)}
+                <circle cx="75" cy="76" r="3.8" fill="url(#skinGrad)"/>
                 ${renderHead('surprised')}
             `;
             break;
@@ -644,9 +652,10 @@ function getKasaiMascotSVG(pose = 'reading') {
                 <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
                 <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
                 <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
-                <path d="M33 71 L30 84 M67 71 L70 84" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <path d="M33 71 L30 84 M67 71 L74 78" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
                 <circle cx="30" cy="85" r="3.8" fill="url(#skinGrad)"/>
-                <circle cx="70" cy="85" r="3.8" fill="url(#skinGrad)"/>
+                ${renderFries(77, 73, 10)}
+                <circle cx="74" cy="78" r="3.8" fill="url(#skinGrad)"/>
                 ${renderHead('crying')}
             `;
             break;
@@ -659,8 +668,10 @@ function getKasaiMascotSVG(pose = 'reading') {
                 <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
                 <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
                 <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
-                <!-- 腕組み＆顎に手 -->
-                <path d="M34 73 L63 75" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                <!-- 左手にポテトを持ちながら顎に手を当てて考える -->
+                <path d="M34 72 L24 72" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round"/>
+                ${renderFries(22, 66, -12)}
+                <circle cx="24" cy="72" r="3.8" fill="url(#skinGrad)"/>
                 <path d="M66 72 L55 66" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round"/>
                 <circle cx="53" cy="65" r="3.8" fill="url(#skinGrad)"/>
                 ${renderHead('thinking')}
@@ -675,30 +686,32 @@ function getKasaiMascotSVG(pose = 'reading') {
                 <rect x="53" y="88" width="11" height="14" rx="5" fill="url(#pantsGrad)"/>
                 <ellipse cx="40" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
                 <ellipse cx="60" cy="103" rx="6.5" ry="4" fill="#C84B78"/>
-                <!-- 手を振る -->
+                <!-- 右手を振りつつ、左手にマックポテト！ -->
                 <path d="M33 70 Q22 60 25 48" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
                 <circle cx="25" cy="47" r="4" fill="url(#skinGrad)"/>
-                <path d="M67 71 L74 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
-                <circle cx="74" cy="83" r="3.8" fill="url(#skinGrad)"/>
+                <path d="M67 71 L75 75" fill="none" stroke="url(#shirtGrad)" stroke-width="7.5" stroke-linecap="round"/>
+                ${renderFries(78, 69, 14)}
+                <circle cx="75" cy="75" r="3.8" fill="url(#skinGrad)"/>
                 ${renderHead('happy')}
             `;
             break;
 
         case 'reading':
         default:
-            // 座って本を読むポーズ（初期状態）
+            // 座って本を読みながら、片手にマックポテト！
             bodySvg = `
-                <!-- 座ったお尻と脚 -->
                 <rect x="35" y="64" width="32" height="24" rx="11" fill="url(#shirtGrad)"/>
                 <path d="M36 86 Q32 95 48 95 L56 95" fill="none" stroke="url(#pantsGrad)" stroke-width="11" stroke-linecap="round"/>
                 <ellipse cx="34" cy="96" rx="6.5" ry="4" fill="#C84B78"/>
-                <!-- 腕と開いた本 -->
-                <path d="M35 72 L30 80 L40 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M65 72 L68 80 L58 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-                <!-- 本 -->
-                <path d="M34 75 L48 79 L62 75 L62 88 L48 92 L34 88 Z" fill="#9A5B32" stroke="#5C3216" stroke-width="1.2"/>
-                <path d="M36 74 L48 78 L60 74 L60 86 L48 90 L36 86 Z" fill="#FFFBEB"/>
-                <line x1="48" y1="78" x2="48" y2="90" stroke="#CBD5E1" stroke-width="1.2"/>
+                <!-- 左腕でポテトを高く掲げる -->
+                <path d="M65 70 L74 67" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round"/>
+                ${renderFries(77, 61, 14)}
+                <circle cx="74" cy="67" r="3.8" fill="url(#skinGrad)"/>
+                <!-- 右腕と本 -->
+                <path d="M35 72 L29 80 L38 82" fill="none" stroke="url(#shirtGrad)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M33 75 L46 79 L59 75 L59 88 L46 92 L33 88 Z" fill="#9A5B32" stroke="#5C3216" stroke-width="1.2"/>
+                <path d="M35 74 L46 78 L57 74 L57 86 L46 90 L35 86 Z" fill="#FFFBEB"/>
+                <line x1="46" y1="78" x2="46" y2="90" stroke="#CBD5E1" stroke-width="1.2"/>
                 ${renderHead('normal', 4)}
             `;
             break;
@@ -717,6 +730,7 @@ const state = {
         enabled: true,
         position: 'bottom-center',
         format: 'simple',
+        fontFamily: 'gothic',
         startNumber: 1,
         skipPages: 0,
         fontSize: 12,
@@ -754,6 +768,7 @@ const els = {
     numberingControls: document.getElementById('numberingControls'),
     posBtns: document.querySelectorAll('.pos-btn'),
     numberFormat: document.getElementById('numberFormat'),
+    fontFamily: document.getElementById('fontFamily'),
     startNumber: document.getElementById('startNumber'),
     skipPages: document.getElementById('skipPages'),
     fontSize: document.getElementById('fontSize'),
@@ -781,10 +796,10 @@ const els = {
 };
 
 /**
- * カサイくんのポーズ＆セリフ更新関数
+ * コージ君のポーズ＆セリフ更新関数
  */
 function updateMascot(pose, moodLabel, message, animClass = 'anim-bounce') {
-    els.mascotSvgWrapper.innerHTML = getKasaiMascotSVG(pose);
+    els.mascotSvgWrapper.innerHTML = getKojiMascotSVG(pose);
     els.mascotMoodBadge.textContent = moodLabel;
     els.mascotMessage.textContent = message;
 
@@ -793,6 +808,59 @@ function updateMascot(pose, moodLabel, message, animClass = 'anim-bounce') {
         setTimeout(() => {
             els.mascotSvgWrapper.className = 'w-full h-full flex items-center justify-center anim-bounce';
         }, 800);
+    }
+}
+
+/**
+ * アラビア数字を漢数字に変換するヘルパー関数
+ * 例: 1 -> 一, 10 -> 十, 25 -> 二十五, 108 -> 百八
+ */
+function numberToKanji(num) {
+    const n = Math.floor(Number(num));
+    if (isNaN(n) || n < 0) return String(num);
+    if (n === 0) return '〇';
+
+    const digits = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+    const units = ['', '十', '百', '千'];
+
+    const convertUnder10000 = (val) => {
+        let str = '';
+        const d0 = val % 10;
+        const d1 = Math.floor(val / 10) % 10;
+        const d2 = Math.floor(val / 100) % 10;
+        const d3 = Math.floor(val / 1000) % 10;
+
+        if (d3 > 0) str += (d3 === 1 ? '' : digits[d3]) + units[3];
+        if (d2 > 0) str += (d2 === 1 ? '' : digits[d2]) + units[2];
+        if (d1 > 0) str += (d1 === 1 ? '' : digits[d1]) + units[1];
+        if (d0 > 0) str += digits[d0];
+        return str;
+    };
+
+    if (n < 10000) {
+        return convertUnder10000(n);
+    }
+    const man = Math.floor(n / 10000);
+    const rest = n % 10000;
+    return convertUnder10000(man) + '万' + (rest > 0 ? convertUnder10000(rest) : '');
+}
+
+/**
+ * 選択されたフォント設定に対応するCSS font-family文字列を取得
+ */
+function getCssFontFamily(fontKey) {
+    switch (fontKey) {
+        case 'mincho':
+            return '"Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif';
+        case 'rounded':
+            return '"Kosugi Maru", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif';
+        case 'mono':
+            return 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
+        case 'serif-en':
+            return 'Georgia, "Times New Roman", Times, serif';
+        case 'gothic':
+        default:
+            return '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif';
     }
 }
 
@@ -815,6 +883,10 @@ function formatPageNumberText(physicalIndex, totalPages) {
     const logicalTotal = validStart + Math.max(0, totalPages - skip - 1);
 
     switch (state.numbering.format) {
+        case 'kanji':
+            return numberToKanji(logicalNum);
+        case 'kanji-dash':
+            return `- ${numberToKanji(logicalNum)} -`;
         case 'slash':
             return `${logicalNum} / ${logicalTotal}`;
         case 'dash':
@@ -868,9 +940,9 @@ function showConfirmDialog(title, message, onConfirm) {
 /**
  * ローディング表示制御
  */
-function setLoading(isLoading, text = 'カサイくんがダッシュで処理中...') {
+function setLoading(isLoading, text = 'コージ君がポテト片手にダッシュで処理中...') {
     if (isLoading) {
-        els.loadingMascot.innerHTML = getKasaiMascotSVG('running');
+        els.loadingMascot.innerHTML = getKojiMascotSVG('running');
         els.loadingText.textContent = text;
         els.loadingOverlay.classList.remove('hidden');
     } else {
@@ -1001,8 +1073,10 @@ function renderWorkspace() {
 
     // サンプルプレビューテキストの更新
     const sampleText = formatPageNumberText(state.numbering.skipPages, Math.max(count, state.numbering.skipPages + 10));
+    const cssFont = getCssFontFamily(state.numbering.fontFamily);
     els.formatPreviewSample.textContent = state.numbering.enabled ? (sampleText || '1') : '（ページ番号なし）';
     els.formatPreviewSample.style.color = state.numbering.enabled ? state.numbering.fontColor : '#94A3B8';
+    els.formatPreviewSample.style.fontFamily = cssFont;
 
     if (count === 0) {
         els.emptyDropZone.classList.remove('hidden');
@@ -1062,7 +1136,7 @@ function renderWorkspace() {
 
         // 番号オーバーレイHTML
         const numberBadgeHtml = numText !== null
-            ? `<div class="absolute ${posClasses} px-2 py-0.5 rounded bg-white/90 border border-slate-300 shadow-xs text-[11px] font-extrabold pointer-events-none z-10" style="color: ${state.numbering.fontColor};">${escapeHtml(numText)}</div>`
+            ? `<div class="absolute ${posClasses} px-2 py-0.5 rounded bg-white/90 border border-slate-300 shadow-xs text-[11px] font-bold pointer-events-none z-10" style="color: ${state.numbering.fontColor}; font-family: ${cssFont};">${escapeHtml(numText)}</div>`
             : `<div class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-slate-800/70 text-white text-[10px] font-bold pointer-events-none z-10">番号なし</div>`;
 
         // サムネイル部分HTML
@@ -1209,6 +1283,7 @@ async function openPagePreviewModal(idx) {
         overlay.textContent = numText;
         overlay.style.display = 'block';
         overlay.style.color = state.numbering.fontColor;
+        overlay.style.fontFamily = getCssFontFamily(state.numbering.fontFamily);
         overlay.style.fontSize = `${Math.max(12, state.numbering.fontSize * 1.3)}px`;
 
         // 位置リセット
@@ -1236,14 +1311,39 @@ async function openPagePreviewModal(idx) {
 }
 
 /**
- * HEXカラー文字列をPDF-Lib用のRGBオブジェクトに変換
+ * 高精細Canvasでページ番号ラベルをPNG画像化（日本語・漢数字・多様なWebフォントをPDFへ確実に埋め込むため）
  */
-function hexToRgbPdfLib(hex) {
-    const clean = hex.replace('#', '');
-    const r = parseInt(clean.substring(0, 2), 16) / 255;
-    const g = parseInt(clean.substring(2, 4), 16) / 255;
-    const b = parseInt(clean.substring(4, 6), 16) / 255;
-    return PDFLib.rgb(isNaN(r) ? 0 : r, isNaN(g) ? 0 : g, isNaN(b) ? 0 : b);
+function renderLabelToPngDataUrl(text, fontSizePt, fontFamilyKey, colorHex) {
+    const scale = 3; // 印刷にも耐える高解像度3倍レンダリング
+    const cssFont = getCssFontFamily(fontFamilyKey);
+    const fontSpec = `700 ${fontSizePt * scale}px ${cssFont}`;
+
+    const measureCanvas = document.createElement('canvas');
+    const mCtx = measureCanvas.getContext('2d');
+    mCtx.font = fontSpec;
+    const metrics = mCtx.measureText(text);
+
+    const padX = Math.ceil(6 * scale);
+    const padY = Math.ceil(4 * scale);
+    const widthPx = Math.max(10, Math.ceil(metrics.width) + padX * 2);
+    const heightPx = Math.max(10, Math.ceil(fontSizePt * scale * 1.35) + padY * 2);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = widthPx;
+    canvas.height = heightPx;
+    const ctx = canvas.getContext('2d');
+
+    ctx.font = fontSpec;
+    ctx.fillStyle = colorHex;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, widthPx / 2, heightPx / 2);
+
+    return {
+        dataUrl: canvas.toDataURL('image/png'),
+        widthPt: widthPx / scale,
+        heightPt: heightPx / scale
+    };
 }
 
 /**
@@ -1252,16 +1352,19 @@ function hexToRgbPdfLib(hex) {
 async function generateAndDownloadPdf() {
     if (state.pages.length === 0) return;
 
-    setLoading(true, 'カサイくんがページ番号を丁寧にスタンプ中...');
+    setLoading(true, 'コージ君がページ番号を丁寧にスタンプ中...');
 
     try {
         const outPdf = await PDFLib.PDFDocument.create();
-        const font = await outPdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
 
         const fontSize = Math.max(6, Math.min(72, parseFloat(state.numbering.fontSize) || 12));
         const margin = Math.max(4, Math.min(200, parseFloat(state.numbering.marginSize) || 24));
-        const textColor = hexToRgbPdfLib(state.numbering.fontColor);
         const totalPages = state.pages.length;
+
+        // フォント読み込み完了を待機
+        if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
+        }
 
         for (let i = 0; i < totalPages; i++) {
             const pageItem = state.pages[i];
@@ -1276,20 +1379,25 @@ async function generateAndDownloadPdf() {
                 targetPage = outPdf.addPage(copiedPage);
             }
 
-            // ページ番号印字
+            // ページ番号印字（漢数字や日本語フォント対応のため高精細PNGとして埋め込み描画）
             const label = formatPageNumberText(i, totalPages);
             if (label !== null) {
                 const { width, height } = targetPage.getSize();
-                const textWidth = font.widthOfTextAtSize(label, fontSize);
-                const textHeight = font.heightAtSize(fontSize);
+                const rendered = renderLabelToPngDataUrl(
+                    label,
+                    fontSize,
+                    state.numbering.fontFamily,
+                    state.numbering.fontColor
+                );
+                const pngImage = await outPdf.embedPng(rendered.dataUrl);
 
-                let x = (width - textWidth) / 2;
+                let x = (width - rendered.widthPt) / 2;
                 let y = margin;
 
                 const pos = state.numbering.position;
                 // Y座標計算（PDF-Libは左下が原点(0,0)）
                 if (pos.startsWith('top')) {
-                    y = height - margin - textHeight * 0.75;
+                    y = height - margin - rendered.heightPt;
                 } else {
                     y = margin;
                 }
@@ -1298,17 +1406,16 @@ async function generateAndDownloadPdf() {
                 if (pos.endsWith('left')) {
                     x = margin;
                 } else if (pos.endsWith('right')) {
-                    x = width - margin - textWidth;
+                    x = width - margin - rendered.widthPt;
                 } else {
-                    x = (width - textWidth) / 2;
+                    x = (width - rendered.widthPt) / 2;
                 }
 
-                targetPage.drawText(label, {
-                    x: Math.max(4, x),
-                    y: Math.max(4, y),
-                    size: fontSize,
-                    font: font,
-                    color: textColor
+                targetPage.drawImage(pngImage, {
+                    x: Math.max(2, x),
+                    y: Math.max(2, y),
+                    width: rendered.widthPt,
+                    height: rendered.heightPt
                 });
             }
         }
@@ -1319,7 +1426,7 @@ async function generateAndDownloadPdf() {
 
         const now = new Date();
         const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
-        const fileName = `kasai_numbered_${stamp}.pdf`;
+        const fileName = `koji_numbered_${stamp}.pdf`;
 
         const a = document.createElement('a');
         a.href = url;
@@ -1329,7 +1436,7 @@ async function generateAndDownloadPdf() {
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 5000);
 
-        updateMascot('jump', '完成おめでとう！', `やったーー！！「${fileName}」をダウンロードしたよ！またいつでも使ってね！`, 'anim-jump');
+        updateMascot('jump', '完成おめでとう！', `やったーー！！「${fileName}」をダウンロードしたよ！ポテト食べてお祝いだ〜！`, 'anim-jump');
     } catch (err) {
         console.error(err);
         updateMascot('crying', '出力エラー…', 'ごめんね！PDFの書き出し中に問題が起きちゃった…。別のPDFでも試してみてね。');
@@ -1354,14 +1461,14 @@ function escapeHtml(str) {
  */
 function initEvents() {
     // 初期マスコット描画
-    updateMascot('reading', '待機中', 'やあ！まずは下のエリアにPDFファイルをドロップするか、ボタンから選んでね！複数ファイルの結合もOKだよ！');
+    updateMascot('reading', '待機中', 'やあ！ボクはコージ君！ポテトを食べながらPDF編集をお手伝いするよ！まずはPDFファイルをドロップするか選んでね！');
 
     // マスコットクリックでランダムリアクション
     const funReactions = [
-        { pose: 'coffee', mood: 'ひとやすみ', msg: 'ふぅ〜、コーヒー美味しいなぁ。ゆっくりページ構成を考えてね！' },
-        { pose: 'wave', mood: '応援中！', msg: 'I ♥ KASAI！ページ番号付けなら僕に任せて！' },
+        { pose: 'coffee', mood: '至福のセット', msg: '揚げたてのポテトとコーヒーのコンビ、最高だなぁ〜！ゆっくりページ構成を考えてね！' },
+        { pose: 'wave', mood: '応援中！', msg: 'I ♥ KASAI！コージ君にページ番号付けはお任せあれ！漢数字やフォントも選べるよ！' },
         { pose: 'thinking', mood: 'アイデア中', msg: '表紙に番号を入れたくない時は「先頭スキップ数」を 1 にするのがコツだよ！' },
-        { pose: 'jump', mood: '元気いっぱい', msg: 'ドラッグ＆ドロップで直感的にページを入れ替えられるよ！やってみて！' }
+        { pose: 'jump', mood: 'ポテトパワー！', msg: 'ドラッグ＆ドロップで直感的にページを入れ替えられるよ！やってみて！' }
     ];
     els.mascotContainer.addEventListener('click', () => {
         const pick = funReactions[Math.floor(Math.random() * funReactions.length)];
@@ -1482,6 +1589,10 @@ function initEvents() {
     // 各種入力設定のリアルタイム反映
     els.numberFormat.addEventListener('change', (e) => {
         state.numbering.format = e.target.value;
+        renderWorkspace();
+    });
+    els.fontFamily.addEventListener('change', (e) => {
+        state.numbering.fontFamily = e.target.value;
         renderWorkspace();
     });
     els.startNumber.addEventListener('input', (e) => {
